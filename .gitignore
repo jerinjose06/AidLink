@@ -1,7 +1,6 @@
 # Android Studio / IntelliJ
 .idea/
 *.iml
-build/
 !*/build/filtered-manifest/
 !*/build/generated/
 !*/build/intermediates/
@@ -16,10 +15,8 @@ debug.keystore
 app/release
 
 # Gradle
-/build/
 /.gradle/
 /captures/
-*.apk
 *.aab
 *.ap_
 *.dex
@@ -50,7 +47,6 @@ release-gate-results/
 *.log
 .cxx/
 # Gradle/Android build directories (but not tools/arti-build/)
-**/build/
 !tools/arti-build/
 out/
 gen/
