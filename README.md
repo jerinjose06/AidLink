@@ -1,6 +1,16 @@
 # AidLink — Offline Disaster Resource-Matching Mesh
 
+[![Latest Release](https://img.shields.io/github/v/release/jerinjose06/AidLink)](https://github.com/jerinjose06/AidLink/releases/latest)
+[![Platform](https://img.shields.io/badge/Platform-Android%208.0%2B-3DDC84?logo=android&logoColor=white)](https://github.com/jerinjose06/AidLink/releases/latest)
+[![Kotlin](https://img.shields.io/badge/Kotlin-2.x-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org)
+[![Offline First](https://img.shields.io/badge/Internet-Not%20Required-blue)](#required-permissions)
+
 AidLink is an offline, Bluetooth Low Energy (BLE) mesh Android application forked from `bitchat-android`. It enables relief camps, field volunteers, and command coordinators to log resource shortages and surpluses, gossip inventory state across multi-hop BLE mesh links with zero internet or cellular connectivity, and compute deterministic local resource-matching suggestions on every device.
+
+## Download
+
+- **[Download latest APK (`AidLink v2.2.0`)](https://github.com/jerinjose06/AidLink/releases/latest)** — `app-universal-debug.apk` (Android 8.0 / API 26+).
+- For offline testing: enable **Airplane Mode**, then turn **Bluetooth ON**.
 
 > [!NOTE]
 > All physical-device radio, battery, and multi-hop mesh tests are currently **UNVERIFIED** pending physical hardware testing. See [docs/HARDWARE-TEST-PLAN.md](docs/HARDWARE-TEST-PLAN.md) and [docs/DEVICE-TEST-CHECKLIST.md](docs/DEVICE-TEST-CHECKLIST.md).
