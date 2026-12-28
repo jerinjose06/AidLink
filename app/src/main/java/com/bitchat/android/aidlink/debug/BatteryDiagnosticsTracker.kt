@@ -1,7 +1,6 @@
 package com.bitchat.android.aidlink.debug
 
 import android.util.Log
-import com.bitchat.android.BuildConfig
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -48,7 +47,12 @@ object BatteryDiagnosticsTracker {
     @Volatile private var scanningActive = false
     @Volatile private var scanMode = "LOW_POWER"
     @Volatile private var advertisingActive = false
+    @Volatile private var debugEnabled = false
     @Volatile private var loggerJob: Job? = null
+
+    fun setDebugEnabled(enabled: Boolean) {
+        debugEnabled = enabled
+    }
 
     private val _snapshot = MutableStateFlow(BatteryDiagnosticsSnapshot())
     val snapshot: StateFlow<BatteryDiagnosticsSnapshot> = _snapshot.asStateFlow()
@@ -95,7 +99,7 @@ object BatteryDiagnosticsTracker {
     }
 
     fun startDebugLogger(scope: CoroutineScope) {
-        if (!BuildConfig.DEBUG) return
+        if (!debugEnabled) return
         if (loggerJob?.isActive == true) return
         loggerJob = scope.launch {
             while (isActive) {

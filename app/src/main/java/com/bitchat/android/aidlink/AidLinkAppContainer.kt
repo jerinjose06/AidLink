@@ -50,6 +50,12 @@ class AidLinkAppContainer private constructor(context: Context) {
     private val appContext = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
+    init {
+        com.bitchat.android.aidlink.debug.BatteryDiagnosticsTracker.setDebugEnabled(
+            com.bitchat.android.BuildConfig.DEBUG
+        )
+    }
+
     private val database: AidLinkDatabase = AidLinkDatabase.getInstance(appContext)
     val campRepository: CampRepository = RoomCampRepository(database.campDao())
     val inventoryRepository: InventoryRepository =
