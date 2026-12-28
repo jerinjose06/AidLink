@@ -119,6 +119,7 @@ val sharedSourceIncludes = listOf(
     "com/bitchat/android/util/BinaryEncodingUtils.kt",
     "com/bitchat/android/aidlink/debug/BatteryDiagnosticsTracker.kt",
     "com/bitchat/android/aidlink/protocol/AidLinkCodec.kt",
+    "com/bitchat/android/aidlink/protocol/CampChatCodec.kt",
     "com/bitchat/android/aidlink/domain/model/AidLinkModels.kt",
 )
 val sharedSourceExcludes = listOf(
