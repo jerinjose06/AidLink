@@ -6,6 +6,12 @@ import java.util.UUID
  * Centralized application-wide constants.
  */
 object AppConstants {
+    // AidLink feature flag: disable Nostr/Tor/geohash relays in offline disaster mode
+    const val ENABLE_NOSTR: Boolean = false
+
+    // AidLink feature flag: gate technical/debug screens behind 3s long-press on title in release builds
+    const val ENABLE_ADVANCED_MODE: Boolean = false
+
     // Packet time-to-live (hops)
     val MESSAGE_TTL_HOPS: UByte = 7u     // Default TTL for regular packets
     val SYNC_TTL_HOPS: UByte = 0u        // TTL for neighbor-only sync packets

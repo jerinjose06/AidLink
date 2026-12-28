@@ -194,7 +194,7 @@ class BluetoothGattServerManager(
                         connectionTracker.addDeviceConnection(device.address, deviceConn)
 
                         connectionScope.launch {
-                            delay(1000)
+                            delay(20)
                             if (isActive) { // Check if still active
                                 delegate?.onDeviceConnected(device)
                             }
@@ -205,6 +205,7 @@ class BluetoothGattServerManager(
                         val linkID = serverLinkIDs.remove(device.address)
                         // Capture the observed peer before cleanup drops the address mapping.
                         val disconnectedPeerID = connectionTracker.addressPeerMap[device.address]
+                            ?: connectionTracker.getDeviceConnection(device.address)?.peerID
                         if (linkID != null) {
                             connectionTracker.cleanupDeviceConnectionIfCurrent(device.address, linkID)
                         }
@@ -257,6 +258,7 @@ class BluetoothGattServerManager(
                     val packet = BitchatPacket.fromBinaryData(value)
                     if (packet != null) {
                         val peerID = packet.senderID.take(8).toByteArray().joinToString("") { "%02x".format(it) }
+                        connectionTracker.addressPeerMap[device.address] = peerID
                         delegate?.onPacketReceived(packet, peerID, device, linkID)
                     } else {
                         Log.d(TAG, "Server: Failed to parse packet from ${device.address}, size: ${value.size} bytes")
@@ -409,6 +411,8 @@ class BluetoothGattServerManager(
         advertiseCallback = object : AdvertiseCallback() {
             override fun onStartSuccess(settingsInEffect: AdvertiseSettings) {
                 advertiseRetryCount = 0
+                com.bitchat.android.aidlink.debug.BatteryDiagnosticsTracker.setAdvertisingState(true)
+                com.bitchat.android.aidlink.debug.BatteryDiagnosticsTracker.startDebugLogger(connectionScope)
                 val mode = try {
                     powerManager.getPowerInfo().split("Current Mode: ")[1].split("\n")[0]
                 } catch (_: Exception) { "unknown" }
@@ -453,6 +457,7 @@ class BluetoothGattServerManager(
         if (!permissionManager.hasBluetoothPermissions() || bleAdvertiser == null) return
         try {
             advertiseCallback?.let { cb -> bleAdvertiser.stopAdvertising(cb) }
+            com.bitchat.android.aidlink.debug.BatteryDiagnosticsTracker.setAdvertisingState(false)
         } catch (e: Exception) {
             Log.w(TAG, "Error stopping advertising: ${e.message}")
         }

@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Malayalam strings for AidLink simple UI. NOTE: Marked for native-speaker review. -->
+<resources>
+    <string name="role_title">നിങ്ങൾ AidLink എങ്ങനെ ഉപയോഗിക്കും?</string>
+    <string name="role_subtitle">തുടങ്ങാൻ നിങ്ങളുടെ റോൾ തിരഞ്ഞെടുക്കുക.</string>
+    <string name="role_camp_host_button">ക്യാമ്പ് നടത്തുന്നു</string>
+    <string name="role_camp_host_desc">ക്യാമ്പിലുള്ളതും അത്യാവശ്യമായതും പങ്കിടുക.</string>
+    <string name="role_volunteer_button">സഹായിക്കാൻ വന്നതാണ്</string>
+    <string name="role_volunteer_desc">ക്യാമ്പുകളുടെ ആവശ്യങ്ങൾ കണ്ടറിഞ്ഞ് സഹായിക്കുക.</string>
+
+    <string name="tab_requests">ആവശ്യങ്ങൾ</string>
+    <string name="tab_my_camp">എന്റെ ക്യാമ്പ്</string>
+    <string name="tab_camps">ക്യാമ്പുകൾ</string>
+    <string name="tab_chat">ചാറ്റ്</string>
+
+    <string name="chat_switch_everyone">എല്ലാവരും</string>
+    <string name="chat_switch_camps_only">ക്യാമ്പുകൾ മാത്രം (സ്വകാര്യം)</string>
+    <string name="chat_everyone_notice">അടുത്തുള്ള എല്ലാവർക്കും ഈ ചാറ്റ് വായിക്കാം. സ്വകാര്യ വിവരങ്ങൾ അയക്കരുത്. നിങ്ങൾ ഇല്ലാതിരുന്ന സമയത്തെ സന്ദേശങ്ങൾ നഷ്ടപ്പെടാം.</string>
+    <string name="chat_everyone_empty">സന്ദേശങ്ങളൊന്നുമില്ല. അടുത്തുള്ള ക്യാമ്പുകളോടും സഹായികളോടും സംസാരിക്കാം.</string>
+    <string name="chat_camps_locked_helper">ക്യാമ്പുകൾക്ക് മാത്രമേ ഈ ചാറ്റ് ഉപയോഗിക്കാൻ കഴിയൂ.</string>
+    <string name="chat_camps_coming_next">ചാറ്റ് ഉടൻ വരും</string>
+    <string name="chat_input_hint">ചെറിയ സന്ദേശം എഴുതുക...</string>
+    <string name="chat_send_button">അയക്കുക</string>
+    <string name="chat_too_long">സന്ദേശം 200 അക്ഷരങ്ങളിൽ താഴെയാക്കുക.</string>
+    <string name="chat_hide_person">ഈ ആളെ മറയ്ക്കുക</string>
+    <string name="chat_you">നിങ്ങൾ</string>
+
+    <string name="camp_key_create_button">ക്യാമ്പ് ശൃംഖല തുടങ്ങുക</string>
+    <string name="camp_key_scan_button">ക്യാമ്പ് കോഡ് സ്കാൻ ചെയ്യുക</string>
+    <string name="camp_key_share_button">ക്യാമ്പ് കോഡ് പങ്കിടുക</string>
+    <string name="camp_key_new_network_button">പുതിയ ക്യാമ്പ് ശൃംഖല തുടങ്ങുക</string>
+    <string name="camp_key_join_other_button">മറ്റൊരു ക്യാമ്പിൽ ചേരുക</string>
+    <string name="camp_key_network_code">നെറ്റ്‌വർക്ക് കോഡ്: %1$s</string>
+    <string name="camp_key_share_confirm_title">ക്യാമ്പ് കോഡ് കാണിക്കണോ?</string>
+    <string name="camp_key_share_warning">വിശ്വസിക്കുന്ന ക്യാമ്പുകളുമായി നേരിട്ട് മാത്രം പങ്കിടുക. ഈ കോഡ് ഉള്ള ആർക്കും നിങ്ങളുടെ സ്വകാര്യ ചാറ്റ് വായിക്കാം.</string>
+    <string name="camp_key_share_confirm_button">കോഡ് കാണിക്കുക</string>
+    <string name="camp_key_replace_warning">പഴയ കീ ഉള്ള ക്യാമ്പുകൾക്ക് പുതിയ സന്ദേശങ്ങൾ വായിക്കാൻ കഴിയില്ല.</string>
+    <string name="camp_key_replace_confirm">അതെ, മാറ്റുക</string>
+    <string name="camp_key_join_title">ക്യാമ്പ് ശൃംഖലയിൽ ചേരുക</string>
+    <string name="camp_key_join_paste_hint">അല്ലെങ്കിൽ ക്യാമ്പ് കോഡ് ഇവിടെ പേസ്റ്റ് ചെയ്യുക...</string>
+    <string name="camp_key_join_check_button">കോഡ് പരിശോധിക്കുക</string>
+    <string name="camp_key_join_save_button">ഈ ശൃംഖലയിൽ ചേരുക</string>
+    <string name="camp_key_camera_denied">സ്കാൻ ചെയ്യാൻ ക്യാമറ അനുമതി ആവശ്യമാണ്. പകരം താഴെ കോഡ് പേസ്റ്റ് ചെയ്യാം.</string>
+    <string name="camp_key_camera_allow">ക്യാമറ അനുവദിക്കുക</string>
+
+    <string name="settings_title">ക്രമീകരണങ്ങൾ</string>
+    <string name="settings_everyone_notif">എല്ലാവരുടെയും ചാറ്റ് അറിയിപ്പ്</string>
+    <string name="settings_everyone_notif_desc">എല്ലാവരുടെയും ചാറ്റിൽ പുതിയ സന്ദേശം വരുമ്പോൾ അറിയിക്കുക.</string>
+    <string name="settings_switch_role">റോൾ അല്ലെങ്കിൽ ക്യാമ്പ് പേര് മാറ്റുക</string>
+    <string name="settings_unhide_all">മറച്ച ആളുകളെ വീണ്ടും കാണിക്കുക</string>
+    <string name="settings_close">പൂർത്തിയായി</string>
+
+    <string name="urgency_urgent">അത്യാവശ്യം</string>
+    <string name="urgency_soon">ഉടൻ വേണം</string>
+    <string name="urgency_can_wait">കാത്തിരിക്കാം</string>
+
+    <string name="cat_water">വെള്ളം</string>
+    <string name="cat_food">ഭക്ഷണം</string>
+    <string name="cat_medicine">മരുന്ന്</string>
+    <string name="cat_blankets">പുതപ്പ്</string>
+    <string name="cat_tents">കൂടാരം</string>
+    <string name="cat_clothes">വസ്ത്രം</string>
+    <string name="cat_baby">കുട്ടികളുടെ സാധനങ്ങൾ</string>
+    <string name="cat_fuel">ഇന്ധനം</string>
+    <string name="cat_other">മറ്റുള്ളവ</string>
+
+    <string name="camps_stale_label">കുറച്ചു നേരമായി വിവരമില്ല</string>
+</resources>

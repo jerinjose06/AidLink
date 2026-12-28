@@ -124,6 +124,14 @@ class BluetoothMeshService(private val context: Context) : TransportBridgeServic
     
     // Delegate for message callbacks (maintains same interface)
     var delegate: BluetoothMeshDelegate? = null
+    // Optional callback for AidLink packets (0x30-0x33) verified by SecurityManager
+    var onAidLinkPacketReceived: ((RoutedPacket) -> com.bitchat.android.aidlink.mesh.AidLinkMeshBridge.InboundResult)? = null
+    // Optional callback for AidLink Everyone public chat (MessageType.MESSAGE broadcast)
+    var onEveryoneChatPacketReceived: ((RoutedPacket) -> com.bitchat.android.aidlink.mesh.AidLinkMeshBridge.InboundResult)? = null
+    // Optional callback for AidLink encrypted camp-network private chat (0x34)
+    var onCampChatPacketReceived: ((RoutedPacket) -> com.bitchat.android.aidlink.mesh.AidLinkMeshBridge.InboundResult)? = null
+    // Optional callback for AidLink GPS location beacon (0x35)
+    var onLocationBeaconPacketReceived: ((RoutedPacket) -> Boolean)? = null
     
     // Coroutines
     // Tracks whether this instance has been terminated via stopServices()
@@ -583,11 +591,33 @@ class BluetoothMeshService(private val context: Context) : TransportBridgeServic
             }
             
             override suspend fun handleMessage(routed: RoutedPacket) {
+                val pkt = routed.packet
+                val isBroadcast = (pkt.recipientID == null || pkt.recipientID.contentEquals(SpecialRecipients.BROADCAST))
+                if (isBroadcast && pkt.type == MessageType.MESSAGE.value) {
+                    val everyoneCallback = onEveryoneChatPacketReceived
+                    if (everyoneCallback != null) {
+                        val result = everyoneCallback.invoke(routed)
+                        when (result) {
+                            com.bitchat.android.aidlink.mesh.AidLinkMeshBridge.InboundResult.ACCEPTED -> {
+                                try {
+                                    gossipSyncManager.onPublicPacketSeen(pkt)
+                                    gossipSyncManager.onEveryoneChatPacketSeen(pkt)
+                                } catch (_: Exception) { }
+                            }
+                            com.bitchat.android.aidlink.mesh.AidLinkMeshBridge.InboundResult.RATE_LIMITED -> {
+                                val pid = routed.peerID ?: pkt.senderID.toHexString()
+                                securityManager.forgetProcessedMessage(pkt, pid)
+                                return
+                            }
+                            com.bitchat.android.aidlink.mesh.AidLinkMeshBridge.InboundResult.REJECTED -> {
+                                return
+                            }
+                        }
+                    }
+                }
                 messageHandler.handleMessage(routed)
                 // Track broadcast messages for sync
                 try {
-                    val pkt = routed.packet
-                    val isBroadcast = (pkt.recipientID == null || pkt.recipientID.contentEquals(SpecialRecipients.BROADCAST))
                     if (isBroadcast && pkt.type == MessageType.MESSAGE.value) {
                         gossipSyncManager.onPublicPacketSeen(pkt)
                     }
@@ -596,6 +626,36 @@ class BluetoothMeshService(private val context: Context) : TransportBridgeServic
 
             override fun handleVoiceFrame(routed: RoutedPacket): Boolean =
                 messageHandler.handlePublicVoiceFrame(routed)
+
+            override fun handleAidLinkPacket(routed: RoutedPacket): Boolean {
+                if (routed.packet.type == MessageType.LOCATION_BEACON.value) {
+                    val accepted = onLocationBeaconPacketReceived?.invoke(routed) ?: false
+                    if (accepted) {
+                        try { gossipSyncManager.onPublicPacketSeen(routed.packet) } catch (_: Exception) { }
+                    }
+                    return accepted
+                }
+                val result = if (routed.packet.type == MessageType.CAMP_CHAT.value) {
+                    onCampChatPacketReceived?.invoke(routed)
+                        ?: com.bitchat.android.aidlink.mesh.AidLinkMeshBridge.InboundResult.ACCEPTED
+                } else {
+                    onAidLinkPacketReceived?.invoke(routed)
+                        ?: com.bitchat.android.aidlink.mesh.AidLinkMeshBridge.InboundResult.ACCEPTED
+                }
+                return when (result) {
+                    com.bitchat.android.aidlink.mesh.AidLinkMeshBridge.InboundResult.ACCEPTED -> {
+                        try { gossipSyncManager.onPublicPacketSeen(routed.packet) } catch (_: Exception) { }
+                        true
+                    }
+                    com.bitchat.android.aidlink.mesh.AidLinkMeshBridge.InboundResult.RATE_LIMITED -> {
+                        // Allow later gossip sync to re-deliver this packet once tokens refill
+                        val pid = routed.peerID ?: routed.packet.senderID.toHexString()
+                        securityManager.forgetProcessedMessage(routed.packet, pid)
+                        false
+                    }
+                    com.bitchat.android.aidlink.mesh.AidLinkMeshBridge.InboundResult.REJECTED -> false
+                }
+            }
             
             override suspend fun handleLeave(routed: RoutedPacket) {
                 messageHandler.handleLeave(routed)
@@ -658,10 +718,9 @@ class BluetoothMeshService(private val context: Context) : TransportBridgeServic
         }
             
             override fun onDeviceConnected(device: android.bluetooth.BluetoothDevice) {
-                // Send initial announcements after services are ready
+                // Send initial announcements immediately after services are ready
                 serviceScope.launch {
                     Log.i(TAG, "Device connected: ${device.address}")
-                    delay(200)
                     sendBroadcastAnnounce()
                 }
                 // Verbose debug: device connected
@@ -681,35 +740,23 @@ class BluetoothMeshService(private val context: Context) : TransportBridgeServic
             ) {
                 Log.i(TAG, "Device disconnected: ${device.address} (peerID: $peerID)")
 
-                // refresh peer list on disconnect.
-                try { peerManager.refreshPeerList() } catch (_: Exception) { }
+                val targetPeerID = peerID
+                    ?: connectionManager.addressPeerMap[device.address]
 
-                // ConnectionTracker already removes an observed mapping only when this exact
-                // link is still current. Do not remove by reusable address here: this may be a late
-                // disconnect callback from a replaced GATT connection.
-
-                // If the peer that used this link does not come back within a short grace
-                // period (no other link, no traffic), tear down their Noise session instead of
-                // waiting for the 3-minute stale-peer sweep.
-                if (peerID != null) {
-                    val deviceAddress = device.address
-                    val disconnectedAt = System.currentTimeMillis()
-                    serviceScope.launch {
-                        delay(PEER_DISCONNECT_GRACE_MS)
-                        try {
-                            val linkBack =
-                                connectionManager.addressPeerMap.containsKey(deviceAddress) ||
-                                    connectionManager.addressPeerMap.containsValue(peerID)
-                            val lastSeen = peerManager.getPeerInfo(peerID)?.lastSeen ?: 0L
-                            val seenAfterDisconnect = lastSeen > disconnectedAt
-                            if (!linkBack && !seenAfterDisconnect) {
-                                Log.i(TAG, "Peer $peerID did not return after disconnect; removing peer and Noise session")
-                                peerManager.removePeer(peerID)
-                            }
-                        } catch (e: Exception) {
-                            Log.w(TAG, "Disconnect grace check failed for $peerID: ${e.message}")
-                        }
+                if (targetPeerID != null) {
+                    val linkBack = connectionManager.addressPeerMap.containsValue(targetPeerID)
+                    if (!linkBack) {
+                        Log.i(TAG, "Direct link lost for peer $targetPeerID; removing peer")
+                        peerManager.removePeer(targetPeerID)
                     }
+                }
+
+                // If zero active physical BLE connections remain, immediately clear all peers
+                if (connectionManager.getConnectedDeviceCount() == 0) {
+                    Log.i(TAG, "Zero physical BLE connections remaining; clearing all peers")
+                    peerManager.clearAllPeers()
+                } else {
+                    try { peerManager.refreshPeerList() } catch (_: Exception) { }
                 }
             }
             
@@ -754,6 +801,9 @@ class BluetoothMeshService(private val context: Context) : TransportBridgeServic
             
             // Start periodic syncs
             com.bitchat.android.service.MeshServiceHolder.startSharedGossip("BLE")
+            try {
+                com.bitchat.android.aidlink.AidLinkAppContainer.getInstance(context).bindMeshService(this)
+            } catch (_: Exception) { }
         } else {
             Log.e(TAG, "Failed to start Bluetooth services")
         }
@@ -849,9 +899,53 @@ class BluetoothMeshService(private val context: Context) : TransportBridgeServic
             val signedPacket = signPacketBeforeBroadcast(packet)
             broadcastRoutedPacket(RoutedPacket(signedPacket))
             // Track our own broadcast message for sync
+            try {
+                gossipSyncManager.onPublicPacketSeen(signedPacket)
+                if (onEveryoneChatPacketReceived != null) {
+                    gossipSyncManager.onEveryoneChatPacketSeen(signedPacket)
+                }
+            } catch (_: Exception) { }
+        }
+    }
+
+    /**
+     * Sign and broadcast an AidLink payload (0x30-0x33) with TTL = 7 and feed GossipSyncManager.
+     */
+    fun broadcastAidLinkPacket(type: MessageType, payload: ByteArray) {
+        if (payload.isEmpty()) return
+        require(
+            type == MessageType.INVENTORY_UPDATE ||
+                type == MessageType.INVENTORY_TOMBSTONE ||
+                type == MessageType.EXCHANGE_PROPOSAL ||
+                type == MessageType.EXCHANGE_ACK ||
+                type == MessageType.CAMP_CHAT ||
+                type == MessageType.LOCATION_BEACON
+        ) { "Unsupported AidLink message type: $type" }
+
+        serviceScope.launch {
+            val packet = BitchatPacket(
+                version = 1u,
+                type = type.value,
+                senderID = hexStringToByteArray(myPeerID),
+                recipientID = SpecialRecipients.BROADCAST,
+                timestamp = System.currentTimeMillis().toULong(),
+                payload = payload,
+                signature = null,
+                ttl = MAX_TTL
+            )
+            val signedPacket = signPacketBeforeBroadcast(packet)
+            broadcastRoutedPacket(RoutedPacket(signedPacket))
             try { gossipSyncManager.onPublicPacketSeen(signedPacket) } catch (_: Exception) { }
         }
     }
+
+    /** Seed GossipSyncManager with a persisted AidLink packet on startup. */
+    fun seedAidLinkGossipPacket(packet: BitchatPacket) {
+        try { gossipSyncManager.onPublicPacketSeen(packet) } catch (_: Exception) { }
+    }
+
+    /** Sign an AidLink packet using the device's Ed25519 identity key. */
+    fun signPacketForAidLink(packet: BitchatPacket): BitchatPacket = signPacketBeforeBroadcast(packet)
 
     /**
      * Send a file over mesh as a broadcast MESSAGE (public mesh timeline/channels).
@@ -1415,6 +1509,10 @@ class BluetoothMeshService(private val context: Context) : TransportBridgeServic
      */
     fun getPeerInfo(peerID: String): PeerInfo? {
         return peerManager.getPeerInfo(peerID)
+    }
+
+    fun isPeerVerified(peerID: String): Boolean {
+        return peerManager.isPeerVerified(peerID)
     }
 
     /**

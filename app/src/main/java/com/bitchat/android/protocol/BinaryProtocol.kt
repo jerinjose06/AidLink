@@ -19,7 +19,13 @@ enum class MessageType(val value: UByte) {
     FRAGMENT(0x20u), // Fragmentation for large packets
     REQUEST_SYNC(0x21u), // GCS-based sync request
     FILE_TRANSFER(0x22u), // New: File transfer packet (BLE voice notes, etc.)
-    VOICE_FRAME(0x29u); // Ephemeral live push-to-talk frame; never added to gossip sync
+    VOICE_FRAME(0x29u), // Ephemeral live push-to-talk frame; never added to gossip sync
+    INVENTORY_UPDATE(0x30u), // AidLink camp shortage/surplus broadcast
+    INVENTORY_TOMBSTONE(0x31u), // AidLink item fulfilled/retracted tombstone
+    EXCHANGE_PROPOSAL(0x32u), // AidLink camp exchange proposal
+    EXCHANGE_ACK(0x33u), // AidLink camp/organizer exchange acknowledgment
+    CAMP_CHAT(0x34u), // AidLink encrypted camp-network private chat
+    LOCATION_BEACON(0x35u); // AidLink GPS location beacon — position shared with nearby phones
 
     companion object {
         fun fromValue(value: UByte): MessageType? {

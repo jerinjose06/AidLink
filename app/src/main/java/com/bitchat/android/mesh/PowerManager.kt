@@ -76,8 +76,89 @@ class PowerManager private constructor(context: Context) : LifecycleEventObserve
         val nostr: NostrSchedule
     )
 
+    data class BleLinkPolicy(
+        val connectionPriority: Int,
+        val rssiPollInterval: RssiPollInterval
+    )
+
+    enum class RssiPollInterval(val intervalMs: Long?) {
+        ACTIVE_15S(15_000L),
+        SCREEN_OFF_60S(60_000L),
+        OFF(null)
+    }
+
+    data class AidLinkScanSchedule(
+        val shouldScan: Boolean,
+        val scanMode: Int,
+        val scanOnMs: Long,
+        val scanOffMs: Long,
+        val reportDelayMs: Long
+    )
+
     companion object {
         private const val TAG = "PowerManager"
+        const val SCREEN_OFF_IDLE_MS = 3 * 60_000L
+        const val TRANSFER_BOOST_TIMEOUT_MS = 10_000L
+
+        fun resolveBleLinkPolicy(
+            batterySaver: Boolean,
+            isScreenOffIdle: Boolean,
+            isTransferBoostActive: Boolean = false
+        ): BleLinkPolicy = when {
+            isTransferBoostActive -> BleLinkPolicy(
+                connectionPriority = android.bluetooth.BluetoothGatt.CONNECTION_PRIORITY_HIGH,
+                rssiPollInterval = RssiPollInterval.ACTIVE_15S
+            )
+            batterySaver -> BleLinkPolicy(
+                connectionPriority = android.bluetooth.BluetoothGatt.CONNECTION_PRIORITY_LOW_POWER,
+                rssiPollInterval = RssiPollInterval.OFF
+            )
+            isScreenOffIdle -> BleLinkPolicy(
+                connectionPriority = android.bluetooth.BluetoothGatt.CONNECTION_PRIORITY_BALANCED,
+                rssiPollInterval = RssiPollInterval.OFF
+            )
+            else -> BleLinkPolicy(
+                connectionPriority = android.bluetooth.BluetoothGatt.CONNECTION_PRIORITY_BALANCED,
+                rssiPollInterval = RssiPollInterval.ACTIVE_15S
+            )
+        }
+
+        fun resolveScanSchedule(
+            isBackground: Boolean,
+            isOnDiscoveryScreen: Boolean,
+            batterySaver: Boolean,
+            isScreenOffIdle: Boolean,
+            isTransferBoostActive: Boolean
+        ): AidLinkScanSchedule = when {
+            isScreenOffIdle && !isTransferBoostActive -> AidLinkScanSchedule(
+                shouldScan = false,
+                scanMode = ScanSettings.SCAN_MODE_LOW_POWER,
+                scanOnMs = 0L,
+                scanOffMs = 60_000L,
+                reportDelayMs = 2_000L
+            )
+            batterySaver -> AidLinkScanSchedule(
+                shouldScan = true,
+                scanMode = ScanSettings.SCAN_MODE_LOW_POWER,
+                scanOnMs = 15_000L,
+                scanOffMs = 60_000L,
+                reportDelayMs = 2_000L
+            )
+            !isBackground && isOnDiscoveryScreen -> AidLinkScanSchedule(
+                shouldScan = true,
+                scanMode = ScanSettings.SCAN_MODE_BALANCED,
+                scanOnMs = 25_000L,
+                scanOffMs = 5_000L,
+                reportDelayMs = 0L
+            )
+            else -> AidLinkScanSchedule(
+                shouldScan = true,
+                scanMode = ScanSettings.SCAN_MODE_LOW_POWER,
+                scanOnMs = 20_000L,
+                scanOffMs = 30_000L,
+                reportDelayMs = 2_000L
+            )
+        }
 
         @Volatile
         private var INSTANCE: PowerManager? = null
@@ -96,6 +177,81 @@ class PowerManager private constructor(context: Context) : LifecycleEventObserve
     @Volatile private var isAppInBackground = true
     @Volatile private var hasDirectPeers = false
     @Volatile private var shutdown = false
+    @Volatile private var batterySaverEnabled = false
+    @Volatile private var screenOffIdle = false
+    @Volatile private var isOnDiscoveryScreen = false
+    @Volatile private var transferBoostActive = false
+    @Volatile private var lastAidLinkActivityMs = System.currentTimeMillis()
+    @Volatile private var transferBoostTimeoutJob: kotlinx.coroutines.Job? = null
+
+    private val _bleLinkPolicy = MutableStateFlow(
+        resolveBleLinkPolicy(batterySaverEnabled, screenOffIdle, transferBoostActive)
+    )
+    val bleLinkPolicy: StateFlow<BleLinkPolicy> = _bleLinkPolicy.asStateFlow()
+
+    fun setBatterySaverEnabled(enabled: Boolean) {
+        batterySaverEnabled = enabled
+        updateBleLinkPolicy()
+    }
+
+    fun setOnDiscoveryScreen(onDiscovery: Boolean) {
+        isOnDiscoveryScreen = onDiscovery
+        if (onDiscovery) recordAidLinkActivity()
+    }
+
+    fun requestBulkTransferBoost(reason: String = "transfer") {
+        transferBoostActive = true
+        recordAidLinkActivity()
+        updateBleLinkPolicy()
+        transferBoostTimeoutJob?.cancel()
+        transferBoostTimeoutJob = scope.launch {
+            kotlinx.coroutines.delay(TRANSFER_BOOST_TIMEOUT_MS)
+            if (transferBoostActive) {
+                Log.d(TAG, "Transfer priority boost timed out after ${TRANSFER_BOOST_TIMEOUT_MS}ms ($reason)")
+                transferBoostActive = false
+                updateBleLinkPolicy()
+            }
+        }
+    }
+
+    fun endBulkTransferBoost(reason: String = "transfer") {
+        transferBoostTimeoutJob?.cancel()
+        transferBoostTimeoutJob = null
+        if (transferBoostActive) {
+            Log.d(TAG, "Ended transfer priority boost ($reason)")
+            transferBoostActive = false
+            updateBleLinkPolicy()
+        }
+    }
+
+    fun currentScanSchedule(): AidLinkScanSchedule = resolveScanSchedule(
+        isBackground = isAppInBackground,
+        isOnDiscoveryScreen = isOnDiscoveryScreen,
+        batterySaver = batterySaverEnabled,
+        isScreenOffIdle = screenOffIdle,
+        isTransferBoostActive = transferBoostActive
+    )
+
+    fun recordAidLinkActivity(nowMs: Long = System.currentTimeMillis()) {
+        lastAidLinkActivityMs = nowMs
+        if (screenOffIdle) {
+            screenOffIdle = false
+            updateBleLinkPolicy()
+        }
+    }
+
+    fun evaluateScreenOffIdle(isScreenOff: Boolean, nowMs: Long = System.currentTimeMillis()): Boolean {
+        val nextIdle = isScreenOff && !transferBoostActive && (nowMs - lastAidLinkActivityMs >= SCREEN_OFF_IDLE_MS)
+        if (nextIdle != screenOffIdle) {
+            screenOffIdle = nextIdle
+            updateBleLinkPolicy()
+        }
+        return screenOffIdle
+    }
+
+    private fun updateBleLinkPolicy() {
+        _bleLinkPolicy.value = resolveBleLinkPolicy(batterySaverEnabled, screenOffIdle, transferBoostActive)
+    }
 
     private val _profile = MutableStateFlow(
         PowerProfileResolver.resolve(
@@ -185,44 +341,35 @@ class PowerManager private constructor(context: Context) : LifecycleEventObserve
     }
 
     fun getScanSettings(): ScanSettings {
-        val current = profile.value
+        val schedule = currentScanSchedule()
         val builder = ScanSettings.Builder()
             .setCallbackType(ScanSettings.CALLBACK_TYPE_ALL_MATCHES)
+            .setScanMode(schedule.scanMode)
+            .setReportDelay(schedule.reportDelayMs)
 
-        when (current.mode) {
-            PowerMode.PERFORMANCE -> builder
-                .setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY)
-                .setMatchMode(ScanSettings.MATCH_MODE_AGGRESSIVE)
-                .setNumOfMatches(ScanSettings.MATCH_NUM_MAX_ADVERTISEMENT)
-            PowerMode.BALANCED -> builder
-                .setScanMode(ScanSettings.SCAN_MODE_BALANCED)
+        when (schedule.scanMode) {
+            ScanSettings.SCAN_MODE_BALANCED -> builder
                 .setMatchMode(ScanSettings.MATCH_MODE_AGGRESSIVE)
                 .setNumOfMatches(ScanSettings.MATCH_NUM_ONE_ADVERTISEMENT)
-            PowerMode.POWER_SAVER,
-            PowerMode.ULTRA_LOW_POWER -> builder
-                .setScanMode(ScanSettings.SCAN_MODE_LOW_POWER)
+            else -> builder
                 .setMatchMode(ScanSettings.MATCH_MODE_STICKY)
                 .setNumOfMatches(ScanSettings.MATCH_NUM_ONE_ADVERTISEMENT)
         }
-        return builder.setReportDelay(0).build()
+        return builder.build()
     }
 
-    fun getAdvertiseSettings(): AdvertiseSettings = when (profile.value.mode) {
-        PowerMode.PERFORMANCE -> AdvertiseSettings.Builder()
-            .setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_LOW_LATENCY)
-            .setTxPowerLevel(AdvertiseSettings.ADVERTISE_TX_POWER_HIGH)
-            .setConnectable(true).setTimeout(0).build()
-        PowerMode.BALANCED -> AdvertiseSettings.Builder()
-            .setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_BALANCED)
-            .setTxPowerLevel(AdvertiseSettings.ADVERTISE_TX_POWER_MEDIUM)
-            .setConnectable(true).setTimeout(0).build()
-        PowerMode.POWER_SAVER -> AdvertiseSettings.Builder()
+    fun getAdvertiseSettings(): AdvertiseSettings = when {
+        batterySaverEnabled || screenOffIdle || isAppInBackground -> AdvertiseSettings.Builder()
             .setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_LOW_POWER)
             .setTxPowerLevel(AdvertiseSettings.ADVERTISE_TX_POWER_LOW)
             .setConnectable(true).setTimeout(0).build()
-        PowerMode.ULTRA_LOW_POWER -> AdvertiseSettings.Builder()
+        transferBoostActive -> AdvertiseSettings.Builder()
+            .setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_BALANCED)
+            .setTxPowerLevel(AdvertiseSettings.ADVERTISE_TX_POWER_MEDIUM)
+            .setConnectable(true).setTimeout(0).build()
+        else -> AdvertiseSettings.Builder()
             .setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_LOW_POWER)
-            .setTxPowerLevel(AdvertiseSettings.ADVERTISE_TX_POWER_ULTRA_LOW)
+            .setTxPowerLevel(AdvertiseSettings.ADVERTISE_TX_POWER_MEDIUM)
             .setConnectable(true).setTimeout(0).build()
     }
 

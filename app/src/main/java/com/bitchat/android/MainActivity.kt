@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.util.Log
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.fillMaxSize
@@ -123,8 +124,11 @@ class MainActivity : OrientationAwareActivity() {
 
         com.bitchat.android.service.AppShutdownCoordinator.cancelPendingShutdown()
         
-        // Enable edge-to-edge display for modern Android look
-        enableEdgeToEdge()
+        // Enable edge-to-edge display with light system bar icons for the dark AidLink UI
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+        )
 
         // Initialize permission management
         permissionManager = PermissionManager(this)
@@ -339,7 +343,10 @@ class MainActivity : OrientationAwareActivity() {
 
                 // Add the callback - this will be automatically removed when the activity is destroyed
                 onBackPressedDispatcher.addCallback(this, backCallback)
-                ChatScreen(viewModel = chatViewModel)
+                com.bitchat.android.aidlink.ui.AidLinkNavHost(
+                    localCampId = meshService.myPeerID,
+                    onPanicWipe = { chatViewModel.panicClearAllData() }
+                )
             }
             
             OnboardingState.ERROR -> {
@@ -695,8 +702,10 @@ class MainActivity : OrientationAwareActivity() {
                 // Initialize PoW preferences early in the initialization process
                 PoWPreferenceManager.init(this@MainActivity)
                 
-                // Initialize Location Notes Manager (extracted to separate file)
-                com.bitchat.android.nostr.LocationNotesInitializer.initialize(this@MainActivity)
+                if (com.bitchat.android.util.AppConstants.ENABLE_NOSTR) {
+                    // Initialize Location Notes Manager (extracted to separate file)
+                    com.bitchat.android.nostr.LocationNotesInitializer.initialize(this@MainActivity)
+                }
                 
                 // Ensure all permissions are still granted (user might have revoked in settings)
                 if (!permissionManager.areAllPermissionsGranted()) {
@@ -748,8 +757,10 @@ class MainActivity : OrientationAwareActivity() {
 
     override fun onResume() {
         super.onResume()
-        // Revoke stale live-location work before any resumed UI can use cached channels.
-        LocationChannelManager.getInstance(applicationContext).syncPermissionState()
+        if (com.bitchat.android.util.AppConstants.ENABLE_NOSTR) {
+            // Revoke stale live-location work before any resumed UI can use cached channels.
+            LocationChannelManager.getInstance(applicationContext).syncPermissionState()
+        }
 
         // Check Bluetooth and Location status on resume and handle accordingly
         if (mainViewModel.onboardingState.value == OnboardingState.COMPLETE) {
@@ -794,6 +805,19 @@ class MainActivity : OrientationAwareActivity() {
      * Handle intents from notification clicks - open specific private chat or geohash chat
      */
     private fun handleNotificationIntent(intent: Intent) {
+        val shouldOpenAidLinkChat = intent.getBooleanExtra(
+            com.bitchat.android.aidlink.notification.ChatNotifier.EXTRA_OPEN_CHAT,
+            false
+        )
+        if (shouldOpenAidLinkChat) {
+            val rawScope = intent.getStringExtra(com.bitchat.android.aidlink.notification.ChatNotifier.EXTRA_CHAT_SCOPE)
+            val targetScope = com.bitchat.android.aidlink.domain.model.ChatScope.entries
+                .firstOrNull { it.name == rawScope }
+                ?: com.bitchat.android.aidlink.domain.model.ChatScope.CAMPS_ONLY
+            com.bitchat.android.aidlink.AidLinkAppContainer.getInstance(this).requestOpenChat(targetScope)
+            return
+        }
+
         val shouldOpenPrivateChat = intent.getBooleanExtra(
             com.bitchat.android.ui.NotificationManager.EXTRA_OPEN_PRIVATE_CHAT, 
             false

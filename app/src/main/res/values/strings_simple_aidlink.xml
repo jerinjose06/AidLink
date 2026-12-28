@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- App Role Selection -->
+    <string name="role_title">How will you use AidLink?</string>
+    <string name="role_subtitle">Choose your role to get started. You can change this later in Settings.</string>
+    <string name="role_camp_host_button">I run a camp</string>
+    <string name="role_camp_host_desc">Post what your camp has and what it urgently needs.</string>
+    <string name="role_volunteer_button">I\'m here to help</string>
+    <string name="role_volunteer_desc">See what nearby camps need and carry updates between camps.</string>
+
+    <!-- Camp Setup (Simplified) -->
+    <string name="camp_setup_dialog_title">Name your camp</string>
+    <string name="camp_name_hint">Camp name (e.g. St. Mary School)</string>
+    <string name="camp_name_too_long">Name is too long. Please keep it under 24 letters.</string>
+    <string name="camp_name_empty">Please enter a name for your camp.</string>
+    <string name="camp_save_button">Start Camp</string>
+
+    <!-- Navigation Tabs -->
+    <string name="tab_requests">Requests</string>
+    <string name="tab_my_camp">My Camp</string>
+    <string name="tab_camps">Camps</string>
+    <string name="tab_chat">Chat</string>
+
+    <!-- Chat -->
+    <string name="chat_switch_everyone">Everyone</string>
+    <string name="chat_switch_camps_only">Camps only (private)</string>
+    <string name="chat_everyone_notice">Everyone nearby can read this chat. Do not post private details. You may miss messages sent while you were away.</string>
+    <string name="chat_everyone_empty">No messages yet. Say hello to nearby camps and helpers.</string>
+    <string name="chat_camps_locked_helper">Only camps can use this chat.</string>
+    <string name="chat_camps_coming_next">Chat coming next</string>
+    <string name="chat_input_hint">Write a short message...</string>
+    <string name="chat_send_button">Send</string>
+    <string name="chat_too_long">Keep messages under 200 letters.</string>
+    <string name="chat_hide_person">Hide this person</string>
+    <string name="chat_you">You</string>
+
+    <!-- Camp Network Key -->
+    <string name="camp_key_create_button">Create camp network</string>
+    <string name="camp_key_scan_button">Scan a camp\'s code</string>
+    <string name="camp_key_share_button">Share camp code</string>
+    <string name="camp_key_new_network_button">Start a new camp network</string>
+    <string name="camp_key_join_other_button">Join another camp</string>
+    <string name="camp_key_network_code">Network code: %1$s</string>
+    <string name="camp_key_share_confirm_title">Show camp code?</string>
+    <string name="camp_key_share_warning">Share this only in person, with camps you trust. Anyone who has it can read your private chat.</string>
+    <string name="camp_key_share_confirm_button">Show code</string>
+    <string name="camp_key_replace_warning">Camps with the old key cannot read new messages.</string>
+    <string name="camp_key_replace_confirm">Yes, replace</string>
+    <string name="camp_key_join_title">Join a camp network</string>
+    <string name="camp_key_join_paste_hint">Or paste camp code text here...</string>
+    <string name="camp_key_join_check_button">Check code</string>
+    <string name="camp_key_join_save_button">Join this network</string>
+    <string name="camp_key_camera_denied">Camera access is needed to scan. You can paste the camp code below instead.</string>
+    <string name="camp_key_camera_allow">Allow camera</string>
+
+    <!-- Simple Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_everyone_notif">Notify for Everyone chat</string>
+    <string name="settings_everyone_notif_desc">Show an alert when someone writes in Everyone chat.</string>
+    <string name="settings_switch_role">Change my role or camp name</string>
+    <string name="settings_unhide_all">Show hidden people again</string>
+    <string name="settings_close">Done</string>
+
+    <!-- Top Bar Connection Status (Honest Wording) -->
+    <string name="status_nearby_phones">Nearby phones: %1$d</string>
+    <string name="status_sharing_active">Nearby phones: %1$d. Your list is being shared.</string>
+    <string name="status_sharing_waiting">No phones nearby yet. Your list is saved and will be shared when a phone comes near.</string>
+
+    <!-- My Camp Screen -->
+    <string name="my_camp_needs_title">What we need</string>
+    <string name="my_camp_haves_title">What we have</string>
+    <string name="my_camp_add_need">+ Add a need</string>
+    <string name="my_camp_add_have">+ Add what we have</string>
+    <string name="my_camp_empty_needs">No needs listed. Tap below to ask for supplies.</string>
+    <string name="my_camp_empty_haves">No items listed. Tap below to share what you have.</string>
+    <string name="item_action_mark_finished">Mark finished</string>
+
+    <!-- Add Item Flow -->
+    <string name="add_item_title_need">Ask for Supplies</string>
+    <string name="add_item_title_have">Share Supplies</string>
+    <string name="add_item_step_item">1. Pick an item</string>
+    <string name="add_item_step_qty">2. How many?</string>
+    <string name="add_item_step_urgency">3. How urgent is it?</string>
+    <string name="add_item_save_button">Save and Share</string>
+    <string name="add_item_qty_hint">Number (e.g. 50)</string>
+    <string name="add_item_qty_invalid">Please enter a valid number greater than 0.</string>
+
+    <!-- Urgency Plain Wording (Two-Factor: Text + Shape) -->
+    <string name="urgency_urgent">Urgent</string>
+    <string name="urgency_soon">Soon</string>
+    <string name="urgency_can_wait">Can wait</string>
+
+    <!-- Categories Plain Wording -->
+    <string name="cat_water">Water</string>
+    <string name="cat_food">Food</string>
+    <string name="cat_medicine">Medicine</string>
+    <string name="cat_blankets">Blankets</string>
+    <string name="cat_tents">Tents</string>
+    <string name="cat_clothes">Clothes</string>
+    <string name="cat_baby">Baby items</string>
+    <string name="cat_fuel">Fuel</string>
+    <string name="cat_other">Other</string>
+
+    <!-- Requests Tab -->
+    <string name="requests_title">Emergency Requests</string>
+    <string name="requests_empty">No requests yet. When a camp asks for help, you will see it here.</string>
+    <string name="can_help_button">Can help</string>
+    <string name="can_help_host_note">Other camps will see that you have this.</string>
+    <string name="can_help_helper_note">Please call or tell the camp directly.</string>
+    <string name="badge_new">NEW</string>
+
+    <!-- Camps Tab -->
+    <string name="camps_title">Nearby Camps</string>
+    <string name="camps_empty">No camps heard yet. As phones come near, camps will show up here.</string>
+    <string name="camps_stale_label">No update for a while</string>
+
+    <!-- Time Formatting -->
+    <string name="time_just_now">Just now</string>
+    <string name="time_minutes_ago">%1$d min ago</string>
+    <string name="time_hours_ago">%1$d hr ago</string>
+
+    <!-- Onboarding Plain Strings -->
+    <string name="onboarding_intro">AidLink connects nearby phones without internet or mobile signal to share emergency supplies.</string>
+    <string name="onboarding_perm_bt">To connect with phones near you.</string>
+    <string name="onboarding_perm_loc">Required by Android to find nearby phones (your location is not tracked).</string>
+    <string name="onboarding_perm_notif">To alert you when a camp asks for supplies.</string>
+    <string name="onboarding_allow_button">Allow and Continue</string>
+    <string name="onboarding_bt_off_warning">Turn on Bluetooth. Airplane mode is fine as long as Bluetooth stays on.</string>
+    <string name="onboarding_fix_button">Fix this in Settings</string>
+
+    <!-- Advanced Gate & Screen -->
+    <string name="advanced_title">Advanced Tools</string>
+    <string name="advanced_reset_camp_button">Reset My Camp</string>
+    <string name="advanced_switch_role_button">Switch Role</string>
+    <string name="advanced_panic_wipe_button">Panic Wipe All Data</string>
+    <string name="advanced_panic_confirm_hint">Type WIPE to confirm</string>
+    <string name="advanced_panic_confirm_button">Confirm Wipe</string>
+</resources>

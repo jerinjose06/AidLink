@@ -32,6 +32,14 @@ object AppStateStore {
     private val _peers = MutableStateFlow<List<String>>(emptyList())
     val peers: StateFlow<List<String>> = _peers.asStateFlow()
 
+    // True when any active BLE link negotiated an ATT MTU below 515 B
+    private val _hasLimitedMtu = MutableStateFlow(false)
+    val hasLimitedMtu: StateFlow<Boolean> = _hasLimitedMtu.asStateFlow()
+
+    fun setHasLimitedMtu(limited: Boolean) {
+        _hasLimitedMtu.value = limited
+    }
+
     // Public mesh timeline messages (non-channel)
     private val _publicMessages = MutableStateFlow<List<BitchatMessage>>(emptyList())
     val publicMessages: StateFlow<List<BitchatMessage>> = _publicMessages.asStateFlow()

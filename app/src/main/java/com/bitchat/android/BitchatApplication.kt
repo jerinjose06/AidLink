@@ -16,17 +16,19 @@ class BitchatApplication : Application() {
         // Start the single process-wide power policy before transport components are constructed.
         com.bitchat.android.mesh.PowerManager.getInstance(this).start()
 
-        // Initialize Tor first so any early network goes over Tor
-        try {
-            val torProvider = ArtiTorManager.getInstance()
-            torProvider.init(this)
-        } catch (_: Exception){}
+        if (com.bitchat.android.util.AppConstants.ENABLE_NOSTR) {
+            // Initialize Tor first so any early network goes over Tor
+            try {
+                val torProvider = ArtiTorManager.getInstance()
+                torProvider.init(this)
+            } catch (_: Exception){}
 
-        // Initialize relay directory (loads assets/nostr_relays.csv)
-        RelayDirectory.initialize(this)
+            // Initialize relay directory (loads assets/nostr_relays.csv)
+            RelayDirectory.initialize(this)
 
-        // Initialize LocationNotesManager dependencies early so sheet subscriptions can start immediately
-        try { com.bitchat.android.nostr.LocationNotesInitializer.initialize(this) } catch (_: Exception) { }
+            // Initialize LocationNotesManager dependencies early so sheet subscriptions can start immediately
+            try { com.bitchat.android.nostr.LocationNotesInitializer.initialize(this) } catch (_: Exception) { }
+        }
 
         // Initialize favorites persistence early so MessageRouter/NostrTransport can use it on startup
         try {
@@ -40,10 +42,25 @@ class BitchatApplication : Application() {
             com.bitchat.android.services.AppStateStore.initializeConversationPersistence(this)
         } catch (_: Exception) { }
 
-        // Warm up Nostr identity to ensure npub is available for favorite notifications
+        // Start AidLink tombstone purge scheduler (runs immediately on startup + every 6 hours)
         try {
-            com.bitchat.android.nostr.NostrIdentityBridge.getCurrentNostrIdentity(this)
+            val aidDb = com.bitchat.android.aidlink.data.local.AidLinkDatabase.getInstance(this)
+            val inventoryRepo = com.bitchat.android.aidlink.data.local.repository.RoomInventoryRepository(
+                aidDb.inventoryItemDao(),
+                aidDb.purgedItemMarkerDao()
+            )
+            val purgeScope = kotlinx.coroutines.CoroutineScope(
+                kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO
+            )
+            com.bitchat.android.aidlink.data.local.TombstonePurgeScheduler(inventoryRepo, purgeScope).start()
         } catch (_: Exception) { }
+
+        if (com.bitchat.android.util.AppConstants.ENABLE_NOSTR) {
+            // Warm up Nostr identity to ensure npub is available for favorite notifications
+            try {
+                com.bitchat.android.nostr.NostrIdentityBridge.getCurrentNostrIdentity(this)
+            } catch (_: Exception) { }
+        }
 
         // Restore the spam filter toggle before transports start admitting public messages
         com.bitchat.android.spam.SpamFilterPreferences.init(this)
@@ -63,15 +80,17 @@ class BitchatApplication : Application() {
             com.bitchat.android.wifiaware.WifiAwareController.initialize(this, enabled)
         } catch (_: Exception) { }
 
-        // Initialize Geohash Registries for persistence
-        try {
-            com.bitchat.android.nostr.GeohashAliasRegistry.initialize(this)
-            com.bitchat.android.nostr.GeohashConversationRegistry.initialize(this)
-        } catch (_: Exception) { }
+        if (com.bitchat.android.util.AppConstants.ENABLE_NOSTR) {
+            // Initialize Geohash Registries for persistence
+            try {
+                com.bitchat.android.nostr.GeohashAliasRegistry.initialize(this)
+                com.bitchat.android.nostr.GeohashConversationRegistry.initialize(this)
+            } catch (_: Exception) { }
 
-        // Own relay connectivity, selected-channel subscriptions, and presence scheduling at the
-        // process level so closing the Activity does not disconnect Nostr.
-        try { com.bitchat.android.nostr.NostrBackgroundRuntime.initialize(this) } catch (_: Exception) { }
+            // Own relay connectivity, selected-channel subscriptions, and presence scheduling at the
+            // process level so closing the Activity does not disconnect Nostr.
+            try { com.bitchat.android.nostr.NostrBackgroundRuntime.initialize(this) } catch (_: Exception) { }
+        }
 
         // Initialize mesh service preferences
         try { com.bitchat.android.service.MeshServicePreferences.init(this) } catch (_: Exception) { }

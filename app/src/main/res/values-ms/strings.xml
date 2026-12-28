@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Machine-translated (Claude) — pending native-speaker review -->
-    <string name="app_name">bitchat</string>
+    <!-- Machine-translated (Claude) â€” pending native-speaker review -->
+    <string name="app_name">AidLink</string>
     <string name="permission_bluetooth_rationale">Kebenaran Bluetooth diperlukan untuk pemesejan rakan-ke-rakan tanpa internet.</string>
     <string name="permission_location_rationale">Kebenaran lokasi diperlukan untuk mengesan peranti berdekatan melalui Bluetooth.</string>
     <string name="permission_notification_rationale">Kebenaran pemberitahuan diperlukan untuk memaklumkan anda tentang mesej baharu.</string>
     <string name="nickname_hint">nama samaran</string>
-    <string name="message_hint">taip mesej…</string>
+    <string name="message_hint">taip mesejâ€¦</string>
     <string name="channel_password_hint">Kata Laluan</string>
     <string name="join_channel">Sertai Saluran</string>
     <string name="leave_channel">Keluar</string>
@@ -32,7 +32,7 @@
     <string name="battery_optimization_not_supported_explanation">Peranti anda tidak memerlukan tetapan pengoptimuman bateri. bitchat akan berjalan seperti biasa.</string>
     <string name="battery_optimization_not_supported_message">Peranti anda tidak memerlukan tetapan pengoptimuman bateri. bitchat akan berjalan seperti biasa.</string>
     <string name="battery_optimization_success_message">bitchat boleh berjalan dengan boleh dipercayai di latar belakang</string>
-    <string name="battery_optimization_benefits">• Memastikan penghantaran mesej yang boleh dipercayai\n• Mengekalkan ketersambungan rangkaian mesh\n• Membenarkan geganti mesej latar belakang\n• Mengelakkan sambungan terputus</string>
+    <string name="battery_optimization_benefits">â€¢ Memastikan penghantaran mesej yang boleh dipercayai\nâ€¢ Mengekalkan ketersambungan rangkaian mesh\nâ€¢ Membenarkan geganti mesej latar belakang\nâ€¢ Mengelakkan sambungan terputus</string>
     <string name="battery_optimization_check_again">Semak Semula</string>
     <string name="battery_optimization_skip">Langkau Buat Masa Ini</string>
     <string name="battery_optimization_continue">Teruskan</string>
@@ -43,7 +43,7 @@
   <string name="notification_summary_more">dan %1$d lagi</string>
   <string name="notification_messages_from_people">%1$d mesej daripada %2$d orang</string>
   <string name="notification_more_conversations">dan %1$d perbualan lagi</string>
-  <string name="notification_active_peers_title">👥 bitchatter berdekatan!</string>
+  <string name="notification_active_peers_title">ðŸ‘¥ bitchatter berdekatan!</string>
   <string name="notification_active_peers_one">1 orang berdekatan</string>
   <string name="notification_active_peers_many">%1$d orang berdekatan</string>
   <string name="notification_new_messages">Mesej Baharu</string>
@@ -64,7 +64,7 @@
   <!-- Mesh Service Foreground Notification -->
   <string name="mesh_service_channel_name">Perkhidmatan Latar Belakang Mesh</string>
   <string name="mesh_service_channel_desc">Mengekalkan mesh Bluetooth berjalan di latar belakang</string>
-    <string name="mesh_service_notification_content">Mesh sedang berjalan — %1$d rakan</string>
+    <string name="mesh_service_notification_content">Mesh sedang berjalan â€” %1$d rakan</string>
 
   <!-- Favorites accessibility -->
   <string name="cd_add_favorite">Tambah ke kegemaran</string>
@@ -85,12 +85,12 @@
   <string name="cd_handshake_failed">Jabat tangan gagal</string>
 
   <!-- File viewer dialog -->
-  <string name="file_viewer_title">📎 Fail Diterima</string>
-  <string name="file_viewer_name">📄 %1$s</string>
-  <string name="file_viewer_size">📏 Saiz: %1$s</string>
-  <string name="file_viewer_type">🏷️ Jenis: %1$s</string>
-  <string name="file_viewer_open_save">📂 Buka / Simpan</string>
-  <string name="close_with_emoji">❌ Tutup</string>
+  <string name="file_viewer_title">ðŸ“Ž Fail Diterima</string>
+  <string name="file_viewer_name">ðŸ“„ %1$s</string>
+  <string name="file_viewer_size">ðŸ“ Saiz: %1$s</string>
+  <string name="file_viewer_type">ðŸ·ï¸ Jenis: %1$s</string>
+  <string name="file_viewer_open_save">ðŸ“‚ Buka / Simpan</string>
+  <string name="close_with_emoji">âŒ Tutup</string>
   <string name="pick_image">Pilih imej</string>
   <string name="cd_save_current_image">Simpan imej semasa</string>
   <string name="cd_close">Tutup</string>
@@ -131,7 +131,7 @@
   <string name="about_last">Terakhir: %1$s</string>
   <string name="about_emergency_title">Pemadaman Data Kecemasan</string>
   <string name="about_debug_settings">Tetapan Nyahpepijat</string>
-  <string name="about_footer">Sumber Terbuka • Privasi Diutamakan • Terdesentralisasi</string>
+  <string name="about_footer">Sumber Terbuka â€¢ Privasi Diutamakan â€¢ Terdesentralisasi</string>
   <string name="close_plain">Tutup</string>
   <string name="cd_privacy_protected">Privasi Dilindungi</string>
   <string name="cancel_lower">batal</string>
@@ -168,7 +168,7 @@
   <string name="cd_offline_mesh_chat">Sembang Mesh Luar Talian</string>
   <string name="cd_online_geohash_channels">Saluran Geohash Dalam Talian</string>
   <string name="cd_end_to_end_encryption">Penyulitan Hujung-ke-Hujung</string>
-  <string name="location_bluetooth_subtitle">#bluetooth • %1$s</string>
+  <string name="location_bluetooth_subtitle">#bluetooth â€¢ %1$s</string>
 
   <string name="image_page_of">Imej %1$d daripada %2$d</string>
   <string name="image_unavailable">Imej tidak tersedia</string>
@@ -199,9 +199,9 @@
   <string name="grant_location_permission">berikan kebenaran lokasi</string>
   <string name="location_permission_denied">kebenaran lokasi ditolak. aktifkan dalam tetapan untuk menggunakan saluran lokasi.</string>
 
-  <string name="location_permission_granted">✓ kebenaran lokasi diberikan</string>
+  <string name="location_permission_granted">âœ“ kebenaran lokasi diberikan</string>
   <string name="checking_permissions">menyemak kebenaran...</string>
-  <string name="finding_nearby_channels">mencari saluran berdekatan…</string>
+  <string name="finding_nearby_channels">mencari saluran berdekatanâ€¦</string>
   <string name="bookmarked">ditanda buku</string>
   <string name="geohash_placeholder">geohash</string>
   <string name="invalid_geohash">geohash tidak sah</string>
@@ -217,13 +217,13 @@
 
   <!-- Location notes sheet -->
   <plurals name="location_notes_title">
-    <item quantity="other">#%1$s ± 1 • %2$d nota</item>
+    <item quantity="other">#%1$s Â± 1 â€¢ %2$d nota</item>
   </plurals>
   <string name="location_notes_description">tambah nota kekal ringkas pada lokasi ini untuk pelawat lain temui.</string>
   <string name="location_notes_relays_unavailable">geganti geo tidak tersedia; nota dijeda</string>
   <string name="location_notes_no_relays_title">tiada geganti geo berdekatan</string>
   <string name="location_notes_no_relays_desc">nota bergantung pada geganti geo. semak sambungan dan cuba lagi.</string>
-  <string name="loading_location_notes">memuatkan nota…</string>
+  <string name="loading_location_notes">memuatkan notaâ€¦</string>
   <string name="location_notes_empty_title">belum ada nota</string>
   <string name="location_notes_empty_desc">jadilah yang pertama menambah satu untuk tempat ini.</string>
   <string name="dismiss">tolak</string>
@@ -247,7 +247,7 @@
   <string name="debug_roles_hint">hidup/matikan peranan dan tutup semua sambungan apabila dilumpuhkan</string>
   <string name="debug_sync_settings">tetapan penyegerakan</string>
   <string name="debug_max_packets_per_sync_fmt">maksimum paket setiap penyegerakan: %1$d</string>
-  <string name="debug_max_gcs_filter_size_fmt">saiz penapis GCS maksimum: %1$d bait (128–1024)</string>
+  <string name="debug_max_gcs_filter_size_fmt">saiz penapis GCS maksimum: %1$d bait (128â€“1024)</string>
   <string name="debug_target_fpr_fmt">FPR sasaran: %1$.2f%%</string>
   <string name="debug_connected_devices">peranti disambungkan</string>
   <string name="debug_our_device_id_fmt">id peranti kami: %1$s</string>
@@ -295,9 +295,9 @@
   <string name="debug_connect">sambung</string>
   <string name="debug_debug_console">konsol nyahpepijat</string>
   <string name="debug_clear">kosongkan</string>
-  <string name="debug_relays_window_fmt">10s lepas: %1$d • 1m: %2$d • 15m: %3$d</string>
-  <string name="debug_derived_p_fmt">P terbitan: %1$s • anggaran unsur maks: %2$s</string>
-  <string name="debug_direct_suffix"> • terus</string>
+  <string name="debug_relays_window_fmt">10s lepas: %1$d â€¢ 1m: %2$d â€¢ 15m: %3$d</string>
+  <string name="debug_derived_p_fmt">P terbitan: %1$s â€¢ anggaran unsur maks: %2$s</string>
+  <string name="debug_direct_suffix"> â€¢ terus</string>
   <string name="debug_rssi_fmt">RSSI: %1$s</string>
   <string name="debug_question_mark">?</string>
   <string name="debug_role_server">sebagai pelayan (kami hos)</string>
@@ -308,7 +308,7 @@
   <string name="privacy_first">Privasi Diutamakan</string>
   <string name="location_explanation">bitchat TIDAK menjejaki lokasi anda.\n\nPerkhidmatan lokasi diperlukan untuk imbasan Bluetooth dan untuk ciri sembang Geohash.</string>
   <string name="location_needs_for">bitchat memerlukan perkhidmatan lokasi untuk:</string>
-  <string name="location_needs_bullets">• Imbasan peranti Bluetooth\n• Mengesan pengguna berdekatan pada rangkaian mesh\n• Ciri sembang Geohash\n• Tiada penjejakan atau pengumpulan lokasi</string>
+  <string name="location_needs_bullets">â€¢ Imbasan peranti Bluetooth\nâ€¢ Mengesan pengguna berdekatan pada rangkaian mesh\nâ€¢ Ciri sembang Geohash\nâ€¢ Tiada penjejakan atau pengumpulan lokasi</string>
   <string name="background_location_required_title">Lokasi Latar Belakang Disyorkan</string>
   <string name="background_location_required_subtitle">pilihan, meningkatkan kebolehpercayaan mesh</string>
   <string name="background_location_explanation">Android mengesyorkan lokasi latar belakang supaya bitchat boleh mengimbas peranti berdekatan semasa apl tidak dibuka. Ini mengekalkan mesh aktif selepas but semula.</string>
@@ -325,7 +325,7 @@
   <string name="checking_location_services">Menyemak perkhidmatan lokasi...</string>
   <string name="bluetooth_required">Bluetooth Diperlukan</string>
   <string name="bluetooth_needs_for">bitchat memerlukan Bluetooth untuk:</string>
-  <string name="bluetooth_needs_bullets">• Mengesan pengguna berdekatan\n• Mewujudkan sambungan rangkaian mesh\n• Menghantar dan menerima mesej\n• Berfungsi tanpa internet atau pelayan</string>
+  <string name="bluetooth_needs_bullets">â€¢ Mengesan pengguna berdekatan\nâ€¢ Mewujudkan sambungan rangkaian mesh\nâ€¢ Menghantar dan menerima mesej\nâ€¢ Berfungsi tanpa internet atau pelayan</string>
   <string name="enable_bluetooth">Aktifkan Bluetooth</string>
   <string name="bluetooth_not_supported">Bluetooth Tidak Disokong</string>
   <string name="bluetooth_unsupported_explanation">Peranti ini tidak menyokong Bluetooth Low Energy (BLE), yang diperlukan untuk bitchat berfungsi.\n\nbitchat memerlukan BLE untuk mewujudkan rangkaian mesh dan berkomunikasi dengan peranti berdekatan tanpa internet.</string>
@@ -334,7 +334,7 @@
   <string name="battery_optimization_enabled_title">Pengoptimuman Bateri Diaktifkan</string>
   <string name="battery_optimization_explanation_short">bitchat perlu berjalan di latar belakang untuk mengekalkan sambungan mesh. pengoptimuman bateri boleh mengganggu sambungan ini.</string>
   <string name="benefits_of_disabling">Faedah Melumpuhkan</string>
-  <string name="battery_benefits_short">• penghantaran mesej yang boleh dipercayai\n• mengekalkan ketersambungan mesh\n• mengelakkan sambungan terputus</string>
+  <string name="battery_benefits_short">â€¢ penghantaran mesej yang boleh dipercayai\nâ€¢ mengekalkan ketersambungan mesh\nâ€¢ mengelakkan sambungan terputus</string>
   <string name="disable_battery_optimization">Lumpuhkan Pengoptimuman Bateri</string>
   <string name="battery_optimization_disabled_title">pengoptimuman bateri dilumpuhkan</string>
   <string name="continue_btn">Teruskan</string>
@@ -342,17 +342,17 @@
   <string name="dot">.</string>
   <string name="setting_up_bluetooth">Menyediakan rangkaian mesh Bluetooth...</string>
   <string name="should_take_seconds">Ini sepatutnya hanya mengambil masa beberapa saat</string>
-  <string name="warning_emoji">⚠️</string>
+  <string name="warning_emoji">âš ï¸</string>
   <string name="setup_not_complete">Persediaan Tidak Lengkap</string>
   <string name="try_again">Cuba Lagi</string>
   <string name="open_settings">Buka Tetapan</string>
   <string name="privacy_protected">Privasi Anda Dilindungi</string>
-  <string name="privacy_bullets">• tiada penjejakan atau pengumpulan data\n• sembang mesh Bluetooth sepenuhnya luar talian\n• sembang Geohash menggunakan internet</string>
+  <string name="privacy_bullets">â€¢ tiada penjejakan atau pengumpulan data\nâ€¢ sembang mesh Bluetooth sepenuhnya luar talian\nâ€¢ sembang Geohash menggunakan internet</string>
   <string name="permissions_header">kebenaran</string>
   <string name="grant_permissions">Berikan Kebenaran</string>
   <string name="location_tracking_warning">bitchat TIDAK menjejaki lokasi anda</string>
   <string name="at_symbol">@</string>
-  <string name="channel_count_prefix"> · ⧉ </string>
+  <string name="channel_count_prefix"> Â· â§‰ </string>
   <string name="nobody_around">tiada sesiapa berdekatan...</string>
   <string name="you_suffix"> (anda)</string>
   <string name="type_a_message_placeholder">taip mesej...</string>
@@ -364,8 +364,8 @@
   <string name="hash_symbol">#</string>
   <string name="underscore">_</string>
   <string name="progress_bar_brackets">[%1$s] %2$d%%</string>
-  <string name="progress_filled">█</string>
-  <string name="progress_empty">░</string>
+  <string name="progress_filled">â–ˆ</string>
+  <string name="progress_empty">â–‘</string>
   <string name="image_star">image/*</string>
   <string name="media_type_image">Imej</string>
   <string name="media_type_file">Fail</string>
@@ -373,15 +373,15 @@
   <!-- Message status icons -->
 
   <!-- Notification text helpers -->
-  <string name="notification_sent_image">📷 menghantar imej</string>
-  <string name="notification_sent_voice">🎤 menghantar mesej suara</string>
-  <string name="notification_sent_file">📎 menghantar fail</string>
-  <string name="notification_file_pdf">📄</string>
-  <string name="notification_file_zip">🗜️</string>
-  <string name="notification_file_doc">📄</string>
-  <string name="notification_file_xls">📊</string>
-  <string name="notification_file_ppt">📈</string>
-  <string name="notification_file_generic">📎</string>
+  <string name="notification_sent_image">ðŸ“· menghantar imej</string>
+  <string name="notification_sent_voice">ðŸŽ¤ menghantar mesej suara</string>
+  <string name="notification_sent_file">ðŸ“Ž menghantar fail</string>
+  <string name="notification_file_pdf">ðŸ“„</string>
+  <string name="notification_file_zip">ðŸ—œï¸</string>
+  <string name="notification_file_doc">ðŸ“„</string>
+  <string name="notification_file_xls">ðŸ“Š</string>
+  <string name="notification_file_ppt">ðŸ“ˆ</string>
+  <string name="notification_file_generic">ðŸ“Ž</string>
 
   <!-- Voice player accessibility -->
   <string name="cd_play_voice">Main</string>

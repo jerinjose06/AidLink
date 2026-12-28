@@ -104,6 +104,18 @@ class SecurityManager(private val encryptionService: EncryptionService, private 
 
         return true
     }
+
+    /**
+     * Removes a packet from the duplicate cache when it was dropped solely due to
+     * transient per-sender rate limiting, allowing later gossip sync to re-deliver it.
+     */
+    fun forgetProcessedMessage(packet: BitchatPacket, peerID: String) {
+        val messageID = generateMessageID(packet, peerID)
+        synchronized(messageTimestamps) {
+            processedMessages.remove(messageID)
+            messageTimestamps.remove(messageID)
+        }
+    }
     
     /**
      * Handle Noise handshake packet - SIMPLIFIED iOS-compatible version
@@ -262,7 +274,13 @@ class SecurityManager(private val encryptionService: EncryptionService, private 
                     MessageType.MESSAGE,
                     MessageType.FILE_TRANSFER,
                     MessageType.VOICE_FRAME,
-                    MessageType.LEAVE
+                    MessageType.LEAVE,
+                    MessageType.INVENTORY_UPDATE,
+                    MessageType.INVENTORY_TOMBSTONE,
+                    MessageType.EXCHANGE_PROPOSAL,
+                    MessageType.EXCHANGE_ACK,
+                    MessageType.CAMP_CHAT,
+                    MessageType.LOCATION_BEACON
                 )) {
                 return true
             }

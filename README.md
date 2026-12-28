@@ -1,105 +1,81 @@
-<img width="256" height="256" alt="icon_128x128@2x" src="https://github.com/user-attachments/assets/90133f83-b4f6-41c6-aab9-25d0859d2a47" />
+# AidLink — Offline Disaster Resource-Matching Mesh
 
-## bitchat for Android
+AidLink is an offline, Bluetooth Low Energy (BLE) mesh Android application forked from `bitchat-android`. It enables relief camps, field volunteers, and command coordinators to log resource shortages and surpluses, gossip inventory state across multi-hop BLE mesh links with zero internet or cellular connectivity, and compute deterministic local resource-matching suggestions on every device.
 
-A decentralized peer-to-peer messaging app with dual transport architecture: local Bluetooth mesh networks for offline communication and internet-based Nostr protocol for global reach. No accounts, no phone numbers, no central servers.
+> [!NOTE]
+> All physical-device radio, battery, and multi-hop mesh tests are currently **UNVERIFIED** pending physical hardware testing. See [docs/HARDWARE-TEST-PLAN.md](docs/HARDWARE-TEST-PLAN.md) and [docs/DEVICE-TEST-CHECKLIST.md](docs/DEVICE-TEST-CHECKLIST.md).
 
-This is the Android implementation of bitchat, fully protocol-compatible with the [iOS version](https://github.com/permissionlesstech/bitchat) for cross-platform mesh communication.
+## Architecture Overview
 
-[bitchat.free](http://bitchat.free)
+- **Transport & Packet Layer (`bitchat` reuse)**:
+  - Uses `BluetoothMeshService`, `PacketProcessor`, `SecurityManager` (Ed25519 signatures, 5-minute packet deduplication), `FragmentManager` (512 B threshold), and `GossipSyncManager` (72-hour retention, 500-record cache cap with priority eviction).
+  - Nostr / internet relays are disabled at runtime via `AppConstants.ENABLE_NOSTR = false`.
+- **AidLink Wire Protocol (`aidlink/protocol/`)**:
+  - Hand-packed big-endian binary codec (`AidLinkCodec`) for `MessageType` `0x30` (`CAMP_ANNOUNCE`), `0x31` (`INVENTORY_UPDATE`), `0x32` (`EXCHANGE_PROPOSAL`), and `0x33` (`EXCHANGE_ACK`).
+  - `400 B` payload cap ensures signed `BitchatPacket` frames stay at `<= 493 B` (below the `512 B` fragmentation threshold).
+  - One item per `INVENTORY_UPDATE` packet, coalesced outbound broadcast (`5 min` normal / `5 s` CRITICAL cooldown), and inbound per-camp token bucket (`60` burst, `10/min` refill) with `campId == senderID` binding.
+- **Persistence (`aidlink/data/`)**:
+  - Room database (`AidLinkDatabase`) storing camps, inventory items, exchanges, sync states, peers, and 30-day `PurgedItemMarkerEntity` tombstones to prevent offline resurrection.
+  - Deterministic Last-Writer-Wins (LWW) conflict resolution: `(version, timestamp_sec, campId)`.
+- **Matching Engine (`aidlink/domain/matching/`)**:
+  - Pure-Kotlin `GreedyMatchingEngine` matching normalized item names, categories, and compatible units (`UnitNormalizer`), prioritizing `CRITICAL` shortages and nearest Haversine camp distance.
+  - Local `SUGGESTED` exchanges are never auto-broadcast; official exchanges require an organizer-signed `EXCHANGE_PROPOSAL`.
+- **UI & Security (`aidlink/ui/`, `aidlink/security/`)**:
+  - Simplified 5-tab UI (`AidLinkNavHost`): **Requests** (incoming camp needs & "Can help" offers), **My Camp** (camp host needs & offers), **Camps** (nearby camps & their needs/offers), **Chat** (**Everyone** public chat + **Camps only (private)** encrypted chat), and **Map** (offline `osmdroid` map showing GPS-located devices, direct vs. multi-hop links, and straight-line haversine distances).
+  - **Map & Location Sharing**: Location sharing (`Share my location` in Settings) is **OFF by default**, uses a low-power profile (2-minute / 25 m updates), stores only the latest position per device (24-hour expiry, cleared on panic wipe), and never sends positions to the internet. GPS is inaccurate indoors and positions may be stale; display names come only from verified camp/peer records, never from the location packet.
+  - Notifications (`SupplyRequestNotifier` for urgent needs/offers; `ChatNotifier` on a separate channel with generic lock-screen text for private camp chat and an opt-in Settings toggle for Everyone chat).
+  - Advanced tools (3-second long-press on the `AidLink` title in debug/enabled builds): **Tools** (reset/demo/panic wipe), **Map** (`OsmdroidMapRenderer`), **Keys** (`OrganizerProvisioningScreen` with `"aidlink-org:v1:<hex>"`), and **Stats** (`MeshStatusScreen`).
+  - Shared camp-network key (`SecureCampKeyRepository` in `EncryptedSharedPreferences`, shared via `"aidlink-camp:v1:<base64>"` QR/text with `FLAG_SECURE` and 4-hex network code).
 
-[GitHub Releases](https://github.com/permissionlesstech/bitchat-android/releases)
+## Not Built / Future Work
 
-[<img alt="Get it on Google Play" height="60" src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png"/>](https://play.google.com/store/apps/details?id=com.bitchat.droid)
+- **Wi-Fi Direct** transport (BLE mesh is the active transport; Wi-Fi Aware is upstream-only).
+- **Free-text distress parser (NLP)** (needs/offers use structured items + categories).
+- **USB-OTG export** of inventory/chat logs.
+- **Organizer-approved camp delegation** (camp identity is bound to the phone's `senderID`).
+- **Multiple phones per camp** (one phone per camp ID).
+- **Per-member key removal** from a camp network (removing a camp requires creating/sharing a new camp network key in person).
 
-## See it in action
+## Build Steps
 
-<table>
-  <tr>
-    <th>Offline mesh conversation</th>
-    <th>Geohash globe picker</th>
-  </tr>
-  <tr>
-    <td><img src="docs/screenshots/readme-mesh-chat.png" alt="Active four-peer Bitchat mesh conversation with an image, voice messages, and text messages" width="360"/></td>
-    <td><img src="docs/screenshots/readme-geohash-globe.png" alt="Bitchat geohash location picker showing the whole Earth and geohash grid" width="360"/></td>
-  </tr>
-</table>
+Requires **JDK 21** and Android SDK (`compileSdk = 37`, `minSdk = 26`).
 
-## License
+```sh
+# Debug APK
+./gradlew :app:assembleDebug
 
-This project is released into the public domain. See the [LICENSE](LICENSE.md) file for details.
-
-## Features
-
-- **Dual Transport Architecture**: Bluetooth LE mesh for offline messaging, Nostr relays for internet-based messaging
-- **Location-Based Channels**: Geographic chat rooms using geohash coordinates over Nostr relays
-- **Intelligent Message Routing**: Automatically chooses the best transport, with queuing and retry when a peer is unreachable
-- **End-to-End Encryption**: [Noise Protocol](https://noiseprotocol.org) (XX pattern, X25519 + ChaCha20-Poly1305) for private messages over the mesh
-- **Decentralized Mesh Network**: Automatic peer discovery and multi-hop relay over Bluetooth LE (max 7 hops)
-- **Wi-Fi Aware Transport**: Higher-bandwidth local mesh on supported devices
-- **Channel Chats**: Topic-based group messaging with optional password protection (Argon2id + AES-256-GCM)
-- **IRC-Style Commands**: Familiar `/join`, `/msg`, `/who` style interface
-- **Tor Support**: Built-in Tor (Arti) for private internet connectivity
-- **Emergency Wipe**: Triple-tap to instantly clear all data
-- **Cross-Platform**: Binary protocol compatible with bitchat on iOS and macOS
-
-## Technical Architecture
-
-### Bluetooth Mesh Network (Offline)
-
-- Direct peer-to-peer within Bluetooth range, multi-hop relay through nearby devices
-- Noise Protocol sessions with forward secrecy; peer identities derived from static keys
-- Compact binary packet format with fragmentation, TTL routing, and deduplication
-- Adaptive duty cycling and connection limits for battery efficiency
-- Foreground service keeps the mesh alive within Android background execution limits
-
-### Nostr Protocol (Internet)
-
-- Global reach via public relays, geohash-based location channels
-- Private messages fall back to Nostr for mutual favorites when the mesh is unavailable
-- Ephemeral keys per geohash area
-
-### Android Stack
-
-- Kotlin, Jetpack Compose (Material 3), MVVM
-- Coroutines and Flow for all networking and state
-- Core components: `MeshForegroundService` (persistent connectivity), `BluetoothMeshService` / `WifiAwareMeshService` (transports), `UnifiedMeshService` (transport selection), `NoiseSessionManager` (encryption sessions), `MessageRouter` (mesh/Nostr routing with outbox retry)
-
-## Building
-
-Requires Android Studio and the Android SDK (API 26+).
-
-```bash
-git clone https://github.com/permissionlesstech/bitchat-android.git
-cd bitchat-android
-./gradlew assembleDebug
-```
-
-Install on a connected device:
-
-```bash
-adb install -r app/build/outputs/apk/debug/app-debug.apk
-```
-
-The app requests Bluetooth, location (required for BLE scanning), and notification permissions at runtime.
-
-Release APKs and the Android App Bundle can be rebuilt byte-for-byte in the
-pinned Linux container. Maintainers should follow the
-[Android release guide](docs/maintainer-release-guide.md). See
-[Reproducible builds](docs/reproducible-builds.md) for the build trust model
-and public GitHub/Google Play verification procedures.
-
-## Testing
-
-```bash
 # Unit tests
-./gradlew test
-
-# Lint
-./gradlew lint
-
-# Instrumented tests (requires a device or emulator)
-./gradlew connectedAndroidTest
+./gradlew :app:testDebugUnitTest
 ```
 
-Note that BLE mesh behavior is difficult to emulate; protocol and session logic is covered by unit tests, while radio-level behavior needs real devices.
+On Windows PowerShell:
+
+```powershell
+$env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-21.0.13.10002-hotspot"
+.\gradlew.bat :app:assembleDebug
+.\gradlew.bat :app:testDebugUnitTest
+```
+
+## Required Permissions
+
+- **Bluetooth (Android 12+)**: `BLUETOOTH_SCAN`, `BLUETOOTH_ADVERTISE`, `BLUETOOTH_CONNECT` for BLE mesh discovery and GATT transport.
+- **Location**: `ACCESS_FINE_LOCATION` (and `ACCESS_COARSE_LOCATION`) for BLE scanning on older Android versions and optional GNSS camp coordinates.
+- **Notifications**: `POST_NOTIFICATIONS` (Android 13+) for the foreground mesh service notification.
+- **Nearby Wi-Fi (Android 13+)**: `NEARBY_WIFI_DEVICES` if Wi-Fi Aware transport is enabled.
+- **Battery Optimization Exemption**: Recommended so Android Doze does not suspend background BLE relay.
+
+## Offline Demo Script (Debug Builds)
+
+1. Install the debug APK and complete onboarding + BLE/location permissions (`Settings` -> `Permissions & Mesh Setup` if needed).
+2. Open **Settings -> Camp Setup**, enter a synthetic camp name (e.g., `Camp Alpha`), tap **Use Current GPS** or enter synthetic coordinates (e.g., `10.0000, 76.0000`), and save.
+3. Open **Dashboard** and tap **Load Demo Data (Debug Only)** to seed 2 synthetic camps (`DEMO Camp Alpha`, `DEMO Camp Beta`) and 2 inventory items locally (not broadcast).
+4. Inspect the **Dashboard** summary card, category/camp filters, and map markers.
+5. Open **Exchanges** to view computed `SUGGESTED` matches, tap **Accept** or **Mark Delivered** (updates local inventory version and broadcasts the inventory change), and verify **Mesh** status counters.
+
+## Known Limitations
+
+- **Physical Mesh Unverified**: Multi-phone BLE hop propagation, latency, and 1-hour battery drain are not yet tested on physical hardware (initial BLE discovery was user-confirmed on real phones).
+- **Everyone Chat Catch-Up Window**: Everyone chat has a separate bounded gossip retention of 1 hour / 200 messages (independent of upstream `messages` and AidLink inventory); phones that join after 1 hour or outside the 200-message cap may miss earlier Everyone-chat messages. Both Everyone and Camps-only chats enforce a 240-byte UTF-8 limit per message so frames never fragment over BLE.
+- **Unit Suite Baseline**: Clean upstream `f6bfceac` has 29 pre-existing Robolectric/Windows unit test failures documented in [docs/KNOWN-TEST-FAILURES.md](docs/KNOWN-TEST-FAILURES.md).
+- **Network Permissions in Manifest**: `INTERNET` / `ACCESS_NETWORK_STATE` remain declared in the base manifest; Nostr traffic is gated off via `AppConstants.ENABLE_NOSTR = false`, pending a dedicated offline-only manifest variant and runtime StrictMode/network-profiler verification.
+- **Offline Map Tiles**: If no `.mbtiles`/`.zip`/`.sqlite` raster archive is placed in `AidLink/maps/` or selected via SAF, `OsmdroidMapRenderer` falls back to an offline coordinate grid.

@@ -313,8 +313,12 @@ class MeshForegroundService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 23) PendingIntent.FLAG_IMMUTABLE else 0)
         )
 
-        val title = getString(R.string.app_name)
-        val content = getString(R.string.mesh_service_notification_content, activePeers)
+        val title = "AidLink"
+        val content = if (activePeers > 0) {
+            "AidLink is listening for help requests • Nearby phones: $activePeers"
+        } else {
+            "AidLink is listening for help requests"
+        }
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle(title)

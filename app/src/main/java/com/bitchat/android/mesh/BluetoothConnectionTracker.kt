@@ -46,7 +46,8 @@ class BluetoothConnectionTracker(
         val connectedAt: Long = System.currentTimeMillis(),
         val peerID: String? = null,
         /** Unique to this GATT connection, even when Android reuses the device address. */
-        val linkID: String = UUID.randomUUID().toString()
+        val linkID: String = UUID.randomUUID().toString(),
+        val negotiatedMtu: Int = 517
     )
     
     override fun start() {
@@ -57,6 +58,7 @@ class BluetoothConnectionTracker(
         super.stop()
         cleanupAllConnections()
         clearAllConnections()
+        com.bitchat.android.services.AppStateStore.setHasLimitedMtu(false)
     }
 
     // Abstract implementations
@@ -79,12 +81,18 @@ class BluetoothConnectionTracker(
         Log.d(TAG, "Tracker: Adding device connection for $deviceAddress (isClient: ${deviceConn.isClient}")
         synchronized(connectionStateLock) {
             connectedDevices[deviceAddress] = deviceConn
-            // A route observation belongs to this GATT generation, not its reusable address.
-            addressPeerMap.remove(deviceAddress)
+            if (deviceConn.peerID != null) {
+                addressPeerMap[deviceAddress] = deviceConn.peerID
+            } else {
+                addressPeerMap.remove(deviceAddress)
+            }
         }
         removePendingConnection(deviceAddress)
         // Mark as awaiting first ANNOUNCE on this connection
         firstAnnounceSeen[deviceAddress] = false
+        com.bitchat.android.services.AppStateStore.setHasLimitedMtu(
+            connectedDevices.values.any { it.negotiatedMtu < 515 }
+        )
     }
     
     /**
@@ -93,6 +101,9 @@ class BluetoothConnectionTracker(
     fun updateDeviceConnection(deviceAddress: String, deviceConn: DeviceConnection) {
         synchronized(connectionStateLock) {
             connectedDevices[deviceAddress] = deviceConn
+            com.bitchat.android.services.AppStateStore.setHasLimitedMtu(
+                connectedDevices.values.any { it.negotiatedMtu < 515 }
+            )
         }
     }
 
@@ -104,6 +115,9 @@ class BluetoothConnectionTracker(
         val current = connectedDevices[deviceAddress] ?: return@synchronized false
         if (current.linkID != linkID) return@synchronized false
         connectedDevices[deviceAddress] = update(current)
+        com.bitchat.android.services.AppStateStore.setHasLimitedMtu(
+            connectedDevices.values.any { it.negotiatedMtu < 515 }
+        )
         true
     }
     

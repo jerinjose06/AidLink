@@ -46,7 +46,8 @@ class BluetoothPacketBroadcaster(
     private val connectionScope: CoroutineScope,
     private val connectionTracker: BluetoothConnectionTracker,
     private val fragmentManager: FragmentManager?,
-    private val myPeerID: String
+    private val myPeerID: String,
+    private val powerManager: PowerManager? = null
 ) {
     
     companion object {
@@ -178,9 +179,15 @@ class BluetoothPacketBroadcaster(
         gattServer: BluetoothGattServer?,
         characteristic: BluetoothGattCharacteristic?
     ): Boolean {
-        return fragmentingSender.send(routed, "BLE broadcast") { packet ->
-            broadcastSinglePacket(packet, gattServer, characteristic)
-            true
+        val boostNeeded = (routed.packet.payload.size > 400) || (routed.packet.type == MessageType.FRAGMENT.value)
+        if (boostNeeded) powerManager?.requestBulkTransferBoost("broadcast-fragmented")
+        return try {
+            fragmentingSender.send(routed, "BLE broadcast") { packet ->
+                broadcastSinglePacket(packet, gattServer, characteristic)
+                true
+            }
+        } finally {
+            if (boostNeeded) powerManager?.endBulkTransferBoost("broadcast-fragmented")
         }
     }
 
@@ -217,13 +224,14 @@ class BluetoothPacketBroadcaster(
         val currentLink = connectionTracker.getDeviceConnection(deviceAddress)
             ?.takeIf { it.linkID == linkID }
             ?: return@send false
+        val frames = prepareFramesForMtu(packet.packet, data, currentLink.negotiatedMtu)
         if (currentLink.isClient) {
-            return@send writeToDeviceConn(currentLink, data)
+            return@send frames.all { frame -> writeToDeviceConn(currentLink, frame) }
         }
         val serverTarget = connectionTracker.getSubscribedDevices()
             .firstOrNull { it.address == deviceAddress }
             ?: return@send false
-        notifyDevice(serverTarget, data, gattServer, characteristic)
+        frames.all { frame -> notifyDevice(serverTarget, frame, gattServer, characteristic) }
     }
 
     private fun sendSinglePacketToPeer(
@@ -258,7 +266,8 @@ class BluetoothPacketBroadcaster(
         val clientTarget = connectionTracker.getConnectedDevices().values
             .firstOrNull { connectionTracker.addressPeerMap[it.device.address] == targetPeerID }
         if (clientTarget != null) {
-            if (writeToDeviceConn(clientTarget, data)) {
+            val frames = prepareFramesForMtu(packet, data, clientTarget.negotiatedMtu)
+            if (frames.all { frame -> writeToDeviceConn(clientTarget, frame) }) {
                 logPacketRelay(typeName, senderPeerID, senderNick, incomingPeer, incomingAddr, targetPeerID, clientTarget.device.address, packet.ttl, packet.version, routeInfo)
                 return true
             }
@@ -416,7 +425,8 @@ class BluetoothPacketBroadcaster(
             
             // If found, send directly
             if (targetDeviceConn != null) {
-                if (writeToDeviceConn(targetDeviceConn, data)) {
+                val frames = prepareFramesForMtu(packet, data, targetDeviceConn.negotiatedMtu)
+                if (frames.all { frame -> writeToDeviceConn(targetDeviceConn, frame) }) {
                     val toPeer = connectionTracker.addressPeerMap[targetDeviceConn.device.address]
                     logPacketRelay(typeName, senderPeerID, senderNick, incomingPeer, incomingAddr, toPeer, targetDeviceConn.device.address, packet.ttl, packet.version, routeInfo)
                     return true
@@ -456,7 +466,8 @@ class BluetoothPacketBroadcaster(
                 if (connectionTracker.addressPeerMap[deviceConn.device.address] == senderID) {
                     return@forEach
                 }
-                val sent = writeToDeviceConn(deviceConn, data)
+                val frames = prepareFramesForMtu(packet, data, deviceConn.negotiatedMtu)
+                val sent = frames.all { frame -> writeToDeviceConn(deviceConn, frame) }
                 if (sent) {
                     accepted = true
                     val toPeer = connectionTracker.addressPeerMap[deviceConn.device.address]
@@ -467,6 +478,24 @@ class BluetoothPacketBroadcaster(
         return accepted
     }
     
+    internal fun prepareFramesForMtu(
+        packet: com.bitchat.android.protocol.BitchatPacket,
+        defaultData: ByteArray,
+        negotiatedMtu: Int
+    ): List<ByteArray> {
+        val maxAttPayload = (negotiatedMtu - 3).coerceAtLeast(20)
+        if (defaultData.size <= maxAttPayload) return listOf(defaultData)
+        val unpadded = packet.toBinaryData(padding = false)
+        if (unpadded != null && unpadded.size <= maxAttPayload) {
+            return listOf(unpadded)
+        }
+        val frags = fragmentManager?.createFragments(packet, 0xFFFF, maxPacketSize = maxAttPayload)
+            ?: return listOf(unpadded ?: defaultData)
+        if (frags.isEmpty()) return listOf(unpadded ?: defaultData)
+        return frags.mapNotNull { it.toBinaryData(padding = false) }
+            .ifEmpty { listOf(unpadded ?: defaultData) }
+    }
+
     /**
      * Send data to a single device (server->client)
      */

@@ -615,8 +615,10 @@ class ChatViewModel(
             }
         }
         
-        // Initialize new geohash architecture
-        geohashViewModel.initialize()
+        if (com.bitchat.android.util.AppConstants.ENABLE_NOSTR) {
+            // Initialize new geohash architecture
+            geohashViewModel.initialize()
+        }
 
         // Initialize favorites persistence service
         com.bitchat.android.favorites.FavoritesPersistenceService.initialize(getApplication())
@@ -634,11 +636,13 @@ class ChatViewModel(
         verificationHandler.loadVerifiedFingerprints()
 
 
-        // Ensure NostrTransport knows our mesh peer ID for embedded packets
-        try {
-            val nostrTransport = com.bitchat.android.nostr.NostrTransport.getInstance(getApplication())
-            nostrTransport.senderPeerID = mesh.myPeerID
-        } catch (_: Exception) { }
+        if (com.bitchat.android.util.AppConstants.ENABLE_NOSTR) {
+            // Ensure NostrTransport knows our mesh peer ID for embedded packets
+            try {
+                val nostrTransport = com.bitchat.android.nostr.NostrTransport.getInstance(getApplication())
+                nostrTransport.senderPeerID = mesh.myPeerID
+            } catch (_: Exception) { }
+        }
 
         // Note: Mesh service is now started by MainActivity
 
@@ -1523,6 +1527,11 @@ class ChatViewModel(
         }
         try {
             com.bitchat.android.services.MessageRouter.tryGetInstance()?.clearAll()
+        } catch (_: Exception) {
+            wipeComplete = false
+        }
+        try {
+            com.bitchat.android.aidlink.security.SecureOrganizerKeyRepository(getApplication()).clearAllOnPanic()
         } catch (_: Exception) {
             wipeComplete = false
         }

@@ -63,7 +63,12 @@ internal object PacketPayloadLimits {
             MessageType.REQUEST_SYNC -> return REQUEST_SYNC_BYTES
             MessageType.FRAGMENT -> return FRAGMENT_BYTES
             MessageType.ANNOUNCE, MessageType.LEAVE, MessageType.NOISE_HANDSHAKE,
-            MessageType.VOICE_FRAME -> return CONTROL_BYTES
+            MessageType.VOICE_FRAME,
+            MessageType.INVENTORY_UPDATE, MessageType.INVENTORY_TOMBSTONE,
+            MessageType.EXCHANGE_PROPOSAL, MessageType.EXCHANGE_ACK,
+            MessageType.CAMP_CHAT -> return CONTROL_BYTES
+            // LOCATION_BEACON: fixed 24-byte payload; use the small control ceiling
+            MessageType.LOCATION_BEACON -> return CONTROL_BYTES
             null -> Unit
         }
         return when (type) {

@@ -43,6 +43,19 @@ class BluetoothGattClientManager(
     private val bluetoothManager: BluetoothManager = 
         context.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager
     private val bluetoothAdapter: BluetoothAdapter? = bluetoothManager.adapter
+    private val lastActivityByAddress = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
+    private fun priorityLabel(priority: Int): String = when (priority) {
+        BluetoothGatt.CONNECTION_PRIORITY_HIGH -> "HIGH"
+        BluetoothGatt.CONNECTION_PRIORITY_LOW_POWER -> "LOW_POWER"
+        else -> "BALANCED"
+    }
+
+    private fun scanModeLabel(mode: Int): String = when (mode) {
+        android.bluetooth.le.ScanSettings.SCAN_MODE_LOW_LATENCY -> "LOW_LATENCY"
+        android.bluetooth.le.ScanSettings.SCAN_MODE_BALANCED -> "BALANCED"
+        else -> "LOW_POWER"
+    }
     private val bleScanner: BluetoothLeScanner? = bluetoothAdapter?.bluetoothLeScanner
 
     private fun isBleTransportEnabled(): Boolean {
@@ -265,15 +278,24 @@ class BluetoothGattClientManager(
             }
         }
         
+        val schedule: PowerManager.AidLinkScanSchedule? = powerManager.currentScanSchedule()
+        if (schedule != null && !schedule.shouldScan) {
+            stopScanning()
+            return
+        }
+        val modeLabel = scanModeLabel(schedule?.scanMode ?: android.bluetooth.le.ScanSettings.SCAN_MODE_LOW_POWER)
+
         try {
             lastScanStartTime = currentTime
             isCurrentlyScanning = true
             
             bleScanner.startScan(scanFilters, powerManager.getScanSettings(), scanCallback)
-            Log.i(TAG, "BLE scan started")
+            com.bitchat.android.aidlink.debug.BatteryDiagnosticsTracker.setScanState(true, modeLabel)
+            Log.i(TAG, "BLE scan started (mode=$modeLabel)")
         } catch (e: Exception) {
             Log.e(TAG, "Exception starting scan: ${e.message}")
             isCurrentlyScanning = false
+            com.bitchat.android.aidlink.debug.BatteryDiagnosticsTracker.setScanState(false, modeLabel)
         }
     }
     
@@ -296,6 +318,11 @@ class BluetoothGattClientManager(
             
             isCurrentlyScanning = false
             lastScanStopTime = System.currentTimeMillis()
+            val schedule: PowerManager.AidLinkScanSchedule? = powerManager.currentScanSchedule()
+            com.bitchat.android.aidlink.debug.BatteryDiagnosticsTracker.setScanState(
+                false,
+                scanModeLabel(schedule?.scanMode ?: android.bluetooth.le.ScanSettings.SCAN_MODE_LOW_POWER)
+            )
         }
     }
 
@@ -473,9 +500,18 @@ class BluetoothGattClientManager(
         val gattCallback = object : BluetoothGattCallback() {
             override fun onConnectionStateChange(gatt: BluetoothGatt, status: Int, newState: Int) {
                 if (newState == BluetoothProfile.STATE_CONNECTED && status == BluetoothGatt.GATT_SUCCESS) {
+                    val initialPriority = powerManager.bleLinkPolicy.value.connectionPriority
+                    lastActivityByAddress[deviceAddress] = System.currentTimeMillis()
+                    try {
+                        gatt.requestConnectionPriority(initialPriority)
+                    } catch (_: Exception) { }
+                    com.bitchat.android.aidlink.debug.BatteryDiagnosticsTracker.setLinkPriority(
+                        deviceAddress,
+                        priorityLabel(initialPriority)
+                    )
                     // Request a larger MTU. Must be done before any data transfer.
                     connectionScope.launch {
-                        delay(200) // A small delay can improve reliability of MTU request.
+                        delay(20)
                         gatt.requestMtu(517)
                     }
                 } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
@@ -486,7 +522,10 @@ class BluetoothGattClientManager(
                     }
                     // Capture the observed peer before cleanup drops the address mapping.
                     val disconnectedPeerID = connectionTracker.addressPeerMap[deviceAddress]
+                        ?: connectionTracker.getDeviceConnection(deviceAddress)?.peerID
                     connectionTracker.cleanupDeviceConnectionIfCurrent(deviceAddress, linkID)
+                    lastActivityByAddress.remove(deviceAddress)
+                    com.bitchat.android.aidlink.debug.BatteryDiagnosticsTracker.removeLink(deviceAddress)
 
                     // Notify higher layers about device disconnection to update direct flags
                     delegate?.onDeviceDisconnected(gatt.device, linkID, disconnectedPeerID)
@@ -513,7 +552,8 @@ class BluetoothGattClientManager(
                         rssi = rssi,
                         isClient = true,
                         peerID = peerID, // Store the peerID discovered during scan
-                        linkID = linkID
+                        linkID = linkID,
+                        negotiatedMtu = mtu
                     )
                     connectionTracker.addDeviceConnection(deviceAddress, deviceConn)
                     
@@ -547,9 +587,42 @@ class BluetoothGattClientManager(
                                 gatt.writeDescriptor(descriptor)
                                 
                                 connectionScope.launch {
-                                    delay(200)
+                                    delay(20)
                                     Log.i(TAG, "Connected to $deviceAddress (client)")
                                     delegate?.onDeviceConnected(device)
+                                    // Event-driven initial RSSI on connect
+                                    try {
+                                        gatt.readRemoteRssi()
+                                        com.bitchat.android.aidlink.debug.BatteryDiagnosticsTracker.recordRssiPoll()
+                                    } catch (_: Exception) { }
+
+                                    var lastAppliedPriority = powerManager.bleLinkPolicy.value.connectionPriority
+                                    // Dynamic priority sync + slow activity-gated RSSI refresh (never poll idle links)
+                                    while (isActive && connectionTracker.isDeviceConnected(deviceAddress)) {
+                                        val policy = powerManager.bleLinkPolicy.value
+                                        if (policy.connectionPriority != lastAppliedPriority) {
+                                            lastAppliedPriority = policy.connectionPriority
+                                            try { gatt.requestConnectionPriority(lastAppliedPriority) } catch (_: Exception) { }
+                                            com.bitchat.android.aidlink.debug.BatteryDiagnosticsTracker.setLinkPriority(
+                                                deviceAddress,
+                                                priorityLabel(lastAppliedPriority)
+                                            )
+                                        }
+                                        val pollMs = policy.rssiPollInterval.intervalMs
+                                        if (pollMs == null) {
+                                            delay(5_000L)
+                                            continue
+                                        }
+                                        delay(pollMs)
+                                        val lastAct = lastActivityByAddress[deviceAddress] ?: 0L
+                                        val isLinkActive = (System.currentTimeMillis() - lastAct) < 60_000L
+                                        if (isLinkActive && connectionTracker.isDeviceConnected(deviceAddress)) {
+                                            try {
+                                                gatt.readRemoteRssi()
+                                                com.bitchat.android.aidlink.debug.BatteryDiagnosticsTracker.recordRssiPoll()
+                                            } catch (_: Exception) { break }
+                                        }
+                                    }
                                 }
                             } else {
                                 Log.e(TAG, "Client: CCCD descriptor not found for $deviceAddress")
@@ -570,6 +643,8 @@ class BluetoothGattClientManager(
             }
             
             override fun onCharacteristicChanged(gatt: BluetoothGatt, characteristic: BluetoothGattCharacteristic) {
+                lastActivityByAddress[gatt.device.address] = System.currentTimeMillis()
+                powerManager.recordAidLinkActivity()
                 val value = characteristic.value
                 val packet = BitchatPacket.fromBinaryData(value)
                 if (packet != null) {
@@ -577,6 +652,16 @@ class BluetoothGattClientManager(
                     delegate?.onPacketReceived(packet, peerID, gatt.device, linkID)
                 } else {
                     Log.d(TAG, "Failed to parse packet from ${gatt.device.address}, size: ${value.size} bytes")
+                }
+            }
+
+            override fun onReadRemoteRssi(gatt: BluetoothGatt, rssi: Int, status: Int) {
+                if (status == BluetoothGatt.GATT_SUCCESS) {
+                    connectionTracker.updateScanRSSI(gatt.device.address, rssi)
+                    delegate?.onRSSIUpdated(gatt.device.address, rssi)
+                } else {
+                    Log.w(TAG, "readRemoteRssi failed for ${gatt.device.address} (status: $status); disconnecting dead link")
+                    gatt.disconnect()
                 }
             }
 

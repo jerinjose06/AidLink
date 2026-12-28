@@ -60,7 +60,11 @@ class FragmentManager {
      * 256 for cross-platform admission; generic/public traffic retains the
      * UInt16 wire limit.
      */
-    fun createFragments(packet: BitchatPacket, maxFragments: Int): List<BitchatPacket> {
+    fun createFragments(
+        packet: BitchatPacket,
+        maxFragments: Int,
+        maxPacketSize: Int = FRAGMENT_SIZE_THRESHOLD
+    ): List<BitchatPacket> {
         try {
             if (maxFragments !in 1..0xFFFF) {
                 Log.w(TAG, "Rejecting invalid outbound fragment limit: $maxFragments")
@@ -80,8 +84,9 @@ class FragmentManager {
                 return emptyList()
             }
 
+            val threshold = minOf(FRAGMENT_SIZE_THRESHOLD, maxPacketSize)
             // iOS logic: if data.count > 512 && packet.type != MessageType.fragment.rawValue
-            if (fullData.size <= FRAGMENT_SIZE_THRESHOLD) {
+            if (fullData.size <= threshold) {
                 return listOf(packet) // No fragmentation needed
             }
 
@@ -103,9 +108,9 @@ class FragmentManager {
             val fragmentHeaderSize = 13 // FragmentPayload header
             val paddingBuffer = 16 // MessagePadding.optimalBlockSize adds 16 bytes overhead
 
-            // 512 - Overhead
+            // maxPacketSize - Overhead
             val packetOverhead = headerSize + senderSize + recipientSize + routeSize + fragmentHeaderSize + paddingBuffer
-            val maxDataSize = (512 - packetOverhead).coerceAtMost(MAX_FRAGMENT_SIZE)
+            val maxDataSize = (maxPacketSize - packetOverhead).coerceAtMost(MAX_FRAGMENT_SIZE)
 
             if (maxDataSize <= 0) {
                 Log.e(TAG, "Calculated maxDataSize is non-positive ($maxDataSize). Route too large?")

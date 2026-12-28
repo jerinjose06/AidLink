@@ -46,3 +46,12 @@
 -keepclassmembers class * implements android.location.LocationListener {
     public <methods>;
 }
+
+# AidLink codecs, security, Room entities/DAOs, BLE mesh, QR scanning, and osmdroid
+-keep class com.bitchat.android.aidlink.protocol.** { *; }
+-keep class com.bitchat.android.aidlink.security.** { *; }
+-keep class com.bitchat.android.aidlink.data.local.** { *; }
+-keep class com.bitchat.android.mesh.** { *; }
+-keep class com.google.zxing.** { *; }
+-keep class org.osmdroid.** { *; }
+-dontwarn org.osmdroid.**

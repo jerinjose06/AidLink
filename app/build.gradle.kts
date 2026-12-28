@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.parcelize)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.ksp)
 }
 
 // Opt-in instrumentation of the minified variant; production release signing is unchanged.
@@ -65,6 +66,12 @@ android {
 
     if (composerUiTests) {
         sourceSets.getByName("androidTest").kotlin.directories.add("src/composerAndroidTest/java")
+    }
+
+    val offlineDisaster = providers.gradleProperty("offlineDisaster").orNull == "true"
+    if (offlineDisaster) {
+        sourceSets.getByName("debug").manifest.srcFile("src/offlineDisaster/AndroidManifest.xml")
+        sourceSets.getByName("release").manifest.srcFile("src/offlineDisaster/AndroidManifest.xml")
     }
 
     buildTypes {
@@ -146,6 +153,10 @@ kotlin {
     }
 }
 
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
+
 dependencies {
     // Core Android dependencies
     implementation(libs.androidx.core.ktx)
@@ -207,6 +218,16 @@ dependencies {
 
     // Security preferences
     implementation(libs.androidx.security.crypto)
+
+    // Persistence (Room + KSP)
+    implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.room.ktx)
+    ksp(libs.androidx.room.compiler)
+    testImplementation(libs.androidx.room.testing)
+    androidTestImplementation(libs.androidx.room.testing)
+
+    // Offline Maps (osmdroid raster)
+    implementation(libs.osmdroid.android)
     
     // EXIF orientation handling for images
     implementation(libs.androidx.exifinterface)

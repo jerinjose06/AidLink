@@ -145,6 +145,12 @@ class PacketProcessor(
             MessageType.LEAVE -> handleLeave(routed)
             MessageType.FRAGMENT -> handleFragment(routed)
             MessageType.REQUEST_SYNC -> handleRequestSync(routed)
+            MessageType.INVENTORY_UPDATE,
+            MessageType.INVENTORY_TOMBSTONE,
+            MessageType.EXCHANGE_PROPOSAL,
+            MessageType.EXCHANGE_ACK,
+            MessageType.CAMP_CHAT,
+            MessageType.LOCATION_BEACON -> validPacket = delegate?.handleAidLinkPacket(routed) ?: false
             else -> {
                 // Handle private packet types (address check required)
                 if (packetRelayManager.isPacketAddressedToMe(packet)) {
@@ -290,6 +296,7 @@ interface PacketProcessorDelegate {
     suspend fun handleAnnounce(routed: RoutedPacket): Boolean
     suspend fun handleMessage(routed: RoutedPacket)
     fun handleVoiceFrame(routed: RoutedPacket): Boolean = false
+    fun handleAidLinkPacket(routed: RoutedPacket): Boolean = false
     suspend fun handleLeave(routed: RoutedPacket)
     fun handleFragment(packet: BitchatPacket): BitchatPacket?
     fun handleRequestSync(routed: RoutedPacket)
