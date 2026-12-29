@@ -12,6 +12,16 @@ AidLink is an offline, Bluetooth Low Energy (BLE) mesh Android application forke
 - **[Download latest APK (`AidLink v2.2.0`)](https://github.com/jerinjose06/AidLink/releases/latest)** — `app-universal-debug.apk` (Android 8.0 / API 26+).
 - For offline testing: enable **Airplane Mode**, then turn **Bluetooth ON**.
 
+## How It Works
+
+<p align="center">
+  <img src="docs/media/aidlink-demo.gif" alt="AidLink offline BLE mesh relay demo: Camp A to Helper to Camp C" width="100%" />
+</p>
+
+<p align="center">
+  <img src="docs/media/aidlink-security.gif" alt="AidLink encrypted camp-only chat relay demo (AES-256-GCM)" width="100%" />
+</p>
+
 > [!NOTE]
 > All physical-device radio, battery, and multi-hop mesh tests are currently **UNVERIFIED** pending physical hardware testing. See [docs/HARDWARE-TEST-PLAN.md](docs/HARDWARE-TEST-PLAN.md) and [docs/DEVICE-TEST-CHECKLIST.md](docs/DEVICE-TEST-CHECKLIST.md).
 
