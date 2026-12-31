@@ -95,7 +95,7 @@ $env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-21.0.13.10002-hotspot"
 
 ## Known Limitations
 
-- **Physical Mesh Unverified**: Multi-phone BLE hop propagation, latency, and 1-hour battery drain are not yet tested on physical hardware (initial BLE discovery was user-confirmed on real phones).
+- **Physical Mesh Unverified**: Multi-phone BLE hop propagation and latency are not yet fully benchmarked on physical hardware (initial BLE discovery and >1-hour battery endurance were user-confirmed on real phones).
 - **Everyone Chat Catch-Up Window**: Everyone chat has a separate bounded gossip retention of 1 hour / 200 messages (independent of upstream `messages` and AidLink inventory); phones that join after 1 hour or outside the 200-message cap may miss earlier Everyone-chat messages. Both Everyone and Camps-only chats enforce a 240-byte UTF-8 limit per message so frames never fragment over BLE.
 - **Unit Suite Baseline**: Clean upstream `f6bfceac` has 29 pre-existing Robolectric/Windows unit test failures documented in [docs/KNOWN-TEST-FAILURES.md](docs/KNOWN-TEST-FAILURES.md).
 - **Network Permissions in Manifest**: `INTERNET` / `ACCESS_NETWORK_STATE` remain declared in the base manifest; Nostr traffic is gated off via `AppConstants.ENABLE_NOSTR = false`, pending a dedicated offline-only manifest variant and runtime StrictMode/network-profiler verification.
