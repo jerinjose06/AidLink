@@ -9,7 +9,7 @@ AidLink is an offline, Bluetooth Low Energy (BLE) mesh Android application forke
 
 ## Download
 
-- **[Download latest APK (`AidLink v2.2.0`)](https://github.com/jerinjose06/AidLink/releases/latest)** — `app-universal-debug.apk` (Android 8.0 / API 26+).
+- **[Download latest APK (`AidLink v2.2.1`)](https://github.com/jerinjose06/AidLink/releases/latest)** — `app-universal-debug.apk` (Android 8.0 / API 26+).
 - For offline testing: enable **Airplane Mode**, then turn **Bluetooth ON**.
 
 ## How It Works
@@ -29,6 +29,7 @@ AidLink is an offline, Bluetooth Low Energy (BLE) mesh Android application forke
 
 - **Transport & Packet Layer (`bitchat` reuse)**:
   - Uses `BluetoothMeshService`, `PacketProcessor`, `SecurityManager` (Ed25519 signatures, 5-minute packet deduplication), `FragmentManager` (512 B threshold), and `GossipSyncManager` (72-hour retention, 500-record cache cap with priority eviction).
+  - Battery-aware BLE scheduling (`PowerManager` / `PowerProfileResolver`): `BALANCED` steady-state priority, temporary `HIGH` boost for bulk transfers, event-driven RSSI polling, and a **Battery saver** toggle that drives real BLE scan duty cycles (`8s/32s` foreground, `12s/18s` discovery, `1s/59s` background/critical).
   - Nostr / internet relays are disabled at runtime via `AppConstants.ENABLE_NOSTR = false`.
 - **AidLink Wire Protocol (`aidlink/protocol/`)**:
   - Hand-packed big-endian binary codec (`AidLinkCodec`) for `MessageType` `0x30` (`CAMP_ANNOUNCE`), `0x31` (`INVENTORY_UPDATE`), `0x32` (`EXCHANGE_PROPOSAL`), and `0x33` (`EXCHANGE_ACK`).
