@@ -64,6 +64,27 @@ class PacketProcessorAnnounceSideEffectTest {
         assertEquals(PEER_ID, withTimeout(1_000) { delegate.lastSeen.await() })
     }
 
+    @Test
+    fun `rejected public chat cannot be relayed or update last seen`() = runBlocking {
+        val delegate = RecordingDelegate(acceptAnnounce = false, acceptChat = false)
+        processor(delegate).processPacket(announce().let {
+            it.copy(packet = it.packet.copy(type = MessageType.MESSAGE.value))
+        })
+        withTimeout(1_000) { delegate.chatHandled.await() }
+        assertNull(withTimeoutOrNull(250) { delegate.lastSeen.await() })
+        assertEquals(0, delegate.relayCount)
+    }
+
+    @Test
+    fun `accepted public chat updates last seen`() = runBlocking {
+        val delegate = RecordingDelegate(acceptAnnounce = false, acceptChat = true)
+        processor(delegate).processPacket(announce().let {
+            it.copy(packet = it.packet.copy(type = MessageType.MESSAGE.value))
+        })
+        withTimeout(1_000) { delegate.chatHandled.await() }
+        assertEquals(PEER_ID, withTimeout(1_000) { delegate.lastSeen.await() })
+    }
+
     private fun processor(delegate: RecordingDelegate): PacketProcessor =
         PacketProcessor(MY_PEER_ID).also {
             it.delegate = delegate
@@ -98,10 +119,12 @@ class PacketProcessorAnnounceSideEffectTest {
 
     private class RecordingDelegate(
         private val acceptAnnounce: Boolean,
-        private val acceptHandshake: Boolean = false
+        private val acceptHandshake: Boolean = false,
+        private val acceptChat: Boolean? = null
     ) : PacketProcessorDelegate {
         val handled = CompletableDeferred<Unit>()
         val handshakeHandled = CompletableDeferred<Unit>()
+        val chatHandled = CompletableDeferred<Unit>()
         val lastSeen = CompletableDeferred<String>()
         @Volatile var relayCount = 0
 
@@ -120,6 +143,10 @@ class PacketProcessorAnnounceSideEffectTest {
         override suspend fun handleAnnounce(routed: RoutedPacket): Boolean {
             handled.complete(Unit)
             return acceptAnnounce
+        }
+        override suspend fun handlePublicChat(routed: RoutedPacket): Boolean? {
+            chatHandled.complete(Unit)
+            return acceptChat
         }
         override suspend fun handleMessage(routed: RoutedPacket) = Unit
         override suspend fun handleLeave(routed: RoutedPacket) = Unit

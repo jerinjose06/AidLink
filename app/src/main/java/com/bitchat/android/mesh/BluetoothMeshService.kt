@@ -590,33 +590,32 @@ class BluetoothMeshService(private val context: Context) : TransportBridgeServic
                 return true
             }
             
+            override suspend fun handlePublicChat(routed: RoutedPacket): Boolean? {
+                val pkt = routed.packet
+                val isBroadcast = pkt.recipientID == null || pkt.recipientID.contentEquals(SpecialRecipients.BROADCAST)
+                if (!isBroadcast) return null
+                val callback = onEveryoneChatPacketReceived ?: return null
+                return when (callback.invoke(routed)) {
+                    com.bitchat.android.aidlink.mesh.AidLinkMeshBridge.InboundResult.ACCEPTED -> {
+                        try {
+                            gossipSyncManager.onPublicPacketSeen(pkt)
+                            gossipSyncManager.onEveryoneChatPacketSeen(pkt)
+                        } catch (_: Exception) { }
+                        messageHandler.handleMessage(routed)
+                        true
+                    }
+                    com.bitchat.android.aidlink.mesh.AidLinkMeshBridge.InboundResult.RATE_LIMITED -> {
+                        securityManager.forgetProcessedMessage(pkt, routed.peerID ?: pkt.senderID.toHexString())
+                        false
+                    }
+                    com.bitchat.android.aidlink.mesh.AidLinkMeshBridge.InboundResult.REJECTED -> false
+                }
+            }
+
             override suspend fun handleMessage(routed: RoutedPacket) {
+                messageHandler.handleMessage(routed)
                 val pkt = routed.packet
                 val isBroadcast = (pkt.recipientID == null || pkt.recipientID.contentEquals(SpecialRecipients.BROADCAST))
-                if (isBroadcast && pkt.type == MessageType.MESSAGE.value) {
-                    val everyoneCallback = onEveryoneChatPacketReceived
-                    if (everyoneCallback != null) {
-                        val result = everyoneCallback.invoke(routed)
-                        when (result) {
-                            com.bitchat.android.aidlink.mesh.AidLinkMeshBridge.InboundResult.ACCEPTED -> {
-                                try {
-                                    gossipSyncManager.onPublicPacketSeen(pkt)
-                                    gossipSyncManager.onEveryoneChatPacketSeen(pkt)
-                                } catch (_: Exception) { }
-                            }
-                            com.bitchat.android.aidlink.mesh.AidLinkMeshBridge.InboundResult.RATE_LIMITED -> {
-                                val pid = routed.peerID ?: pkt.senderID.toHexString()
-                                securityManager.forgetProcessedMessage(pkt, pid)
-                                return
-                            }
-                            com.bitchat.android.aidlink.mesh.AidLinkMeshBridge.InboundResult.REJECTED -> {
-                                return
-                            }
-                        }
-                    }
-                }
-                messageHandler.handleMessage(routed)
-                // Track broadcast messages for sync
                 try {
                     if (isBroadcast && pkt.type == MessageType.MESSAGE.value) {
                         gossipSyncManager.onPublicPacketSeen(pkt)
@@ -637,10 +636,10 @@ class BluetoothMeshService(private val context: Context) : TransportBridgeServic
                 }
                 val result = if (routed.packet.type == MessageType.CAMP_CHAT.value) {
                     onCampChatPacketReceived?.invoke(routed)
-                        ?: com.bitchat.android.aidlink.mesh.AidLinkMeshBridge.InboundResult.ACCEPTED
+                        ?: com.bitchat.android.aidlink.mesh.AidLinkMeshBridge.InboundResult.REJECTED
                 } else {
                     onAidLinkPacketReceived?.invoke(routed)
-                        ?: com.bitchat.android.aidlink.mesh.AidLinkMeshBridge.InboundResult.ACCEPTED
+                        ?: com.bitchat.android.aidlink.mesh.AidLinkMeshBridge.InboundResult.REJECTED
                 }
                 return when (result) {
                     com.bitchat.android.aidlink.mesh.AidLinkMeshBridge.InboundResult.ACCEPTED -> {
@@ -897,6 +896,7 @@ class BluetoothMeshService(private val context: Context) : TransportBridgeServic
 
             // Sign the packet before broadcasting
             val signedPacket = signPacketBeforeBroadcast(packet)
+            if (signedPacket.signature == null) return@launch
             broadcastRoutedPacket(RoutedPacket(signedPacket))
             // Track our own broadcast message for sync
             try {
@@ -934,6 +934,7 @@ class BluetoothMeshService(private val context: Context) : TransportBridgeServic
                 ttl = MAX_TTL
             )
             val signedPacket = signPacketBeforeBroadcast(packet)
+            if (signedPacket.signature == null) return@launch
             broadcastRoutedPacket(RoutedPacket(signedPacket))
             try { gossipSyncManager.onPublicPacketSeen(signedPacket) } catch (_: Exception) { }
         }
@@ -1352,7 +1353,8 @@ class BluetoothMeshService(private val context: Context) : TransportBridgeServic
             val signedPacket = encryptionService.signData(announcePacket.toBinaryDataForSigning()!!)?.let { signature ->
                 announcePacket.copy(signature = signature)
             } ?: announcePacket
-            
+
+            if (signedPacket.signature == null) return@launch
             broadcastRoutedPacket(RoutedPacket(signedPacket))
             // Track announce for sync
             try { gossipSyncManager.onPublicPacketSeen(signedPacket) } catch (_: Exception) { }

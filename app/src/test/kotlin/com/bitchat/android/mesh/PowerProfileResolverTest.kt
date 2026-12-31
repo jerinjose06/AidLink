@@ -89,6 +89,25 @@ class PowerProfileResolverTest {
         assertEquals(PowerManager.BatteryBand.CRITICAL, resolve(10, true).batteryBand)
     }
 
+    @Test
+    fun `saver limits scanning while foreground and charging`() {
+        val profile = PowerProfileResolver.resolve(80, true, false, false, batterySaver = true)
+        assertFalse(profile.ble.continuousScan)
+        assertEquals(8_000L, profile.ble.scanOnMs)
+        assertEquals(32_000L, profile.ble.scanOffMs)
+        assertEquals(20_000L, profile.wifiAware.tcpKeepAliveMs)
+    }
+
+    @Test
+    fun `saver preserves background cadence and critical battery overrides discovery`() {
+        val background = PowerProfileResolver.resolve(80, false, true, true, batterySaver = true)
+        assertEquals(1_000L, background.ble.scanOnMs)
+        assertEquals(59_000L, background.ble.scanOffMs)
+        val critical = PowerProfileResolver.resolve(10, false, false, false, batterySaver = true, discoveryScreen = true)
+        assertEquals(1_000L, critical.ble.scanOnMs)
+        assertEquals(59_000L, critical.ble.scanOffMs)
+    }
+
     private fun resolve(
         battery: Int,
         background: Boolean,

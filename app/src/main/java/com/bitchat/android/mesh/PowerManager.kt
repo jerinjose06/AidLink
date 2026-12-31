@@ -192,11 +192,13 @@ class PowerManager private constructor(context: Context) : LifecycleEventObserve
     fun setBatterySaverEnabled(enabled: Boolean) {
         batterySaverEnabled = enabled
         updateBleLinkPolicy()
+        refreshProfile()
     }
 
     fun setOnDiscoveryScreen(onDiscovery: Boolean) {
         isOnDiscoveryScreen = onDiscovery
         if (onDiscovery) recordAidLinkActivity()
+        refreshProfile()
     }
 
     fun requestBulkTransferBoost(reason: String = "transfer") {
@@ -230,7 +232,7 @@ class PowerManager private constructor(context: Context) : LifecycleEventObserve
         batterySaver = batterySaverEnabled,
         isScreenOffIdle = screenOffIdle,
         isTransferBoostActive = transferBoostActive
-    )
+    ).copy(scanOnMs = profile.value.ble.scanOnMs, scanOffMs = profile.value.ble.scanOffMs)
 
     fun recordAidLinkActivity(nowMs: Long = System.currentTimeMillis()) {
         lastAidLinkActivityMs = nowMs
@@ -258,7 +260,9 @@ class PowerManager private constructor(context: Context) : LifecycleEventObserve
             batteryLevel = batteryLevel,
             isCharging = isCharging,
             isBackground = isAppInBackground,
-            hasDirectPeers = hasDirectPeers
+            hasDirectPeers = hasDirectPeers,
+            batterySaver = batterySaverEnabled,
+            discoveryScreen = isOnDiscoveryScreen
         )
     )
     val profile: StateFlow<RuntimePerformanceProfile> = _profile.asStateFlow()
@@ -345,7 +349,7 @@ class PowerManager private constructor(context: Context) : LifecycleEventObserve
         val builder = ScanSettings.Builder()
             .setCallbackType(ScanSettings.CALLBACK_TYPE_ALL_MATCHES)
             .setScanMode(schedule.scanMode)
-            .setReportDelay(schedule.reportDelayMs)
+            .setReportDelay(if (profile.value.ble.scanOnMs <= schedule.reportDelayMs) 0L else schedule.reportDelayMs)
 
         when (schedule.scanMode) {
             ScanSettings.SCAN_MODE_BALANCED -> builder
@@ -403,7 +407,9 @@ class PowerManager private constructor(context: Context) : LifecycleEventObserve
             batteryLevel = batteryLevel,
             isCharging = isCharging,
             isBackground = isAppInBackground,
-            hasDirectPeers = hasDirectPeers
+            hasDirectPeers = hasDirectPeers,
+            batterySaver = batterySaverEnabled,
+            discoveryScreen = isOnDiscoveryScreen
         )
         if (_profile.value != next) {
             Log.i(
@@ -437,7 +443,9 @@ internal object PowerProfileResolver {
         batteryLevel: Int,
         isCharging: Boolean,
         isBackground: Boolean,
-        hasDirectPeers: Boolean
+        hasDirectPeers: Boolean,
+        batterySaver: Boolean = false,
+        discoveryScreen: Boolean = false
     ): PowerManager.RuntimePerformanceProfile {
         val batteryBand = when {
             batteryLevel <= AppConstants.Power.CRITICAL_BATTERY_PERCENT ->
@@ -451,6 +459,7 @@ internal object PowerProfileResolver {
             isBackground && batteryBand == PowerManager.BatteryBand.CRITICAL ->
                 PowerManager.PowerMode.ULTRA_LOW_POWER
             isBackground -> PowerManager.PowerMode.POWER_SAVER
+            batterySaver -> PowerManager.PowerMode.POWER_SAVER
             isCharging -> PowerManager.PowerMode.PERFORMANCE
             batteryBand == PowerManager.BatteryBand.CRITICAL ->
                 PowerManager.PowerMode.ULTRA_LOW_POWER
@@ -460,6 +469,11 @@ internal object PowerProfileResolver {
         }
 
         val ble = when {
+            batterySaver && isBackground -> PowerManager.BleSchedule(1_000L, 59_000L, false)
+            batterySaver && batteryBand == PowerManager.BatteryBand.CRITICAL -> PowerManager.BleSchedule(1_000L, 59_000L, false)
+            batterySaver && batteryBand == PowerManager.BatteryBand.LOW -> PowerManager.BleSchedule(2_000L, 58_000L, false)
+            batterySaver && discoveryScreen -> PowerManager.BleSchedule(12_000L, 18_000L, false)
+            batterySaver -> PowerManager.BleSchedule(8_000L, 32_000L, false)
             isBackground && hasDirectPeers ->
                 PowerManager.BleSchedule(
                     scanOnMs = 1_000L,
@@ -483,6 +497,7 @@ internal object PowerProfileResolver {
         }
 
         val announcementInterval = when {
+            batterySaver && !isBackground -> 60_000L
             isBackground && batteryBand == PowerManager.BatteryBand.NORMAL -> 60_000L
             isBackground && batteryBand == PowerManager.BatteryBand.LOW -> 120_000L
             isBackground -> 300_000L
@@ -492,6 +507,7 @@ internal object PowerProfileResolver {
         }
 
         val wifi = when {
+            batterySaver && !isBackground -> wifi(20, 120, 120, 10, 5, 15)
             isBackground && batteryBand == PowerManager.BatteryBand.NORMAL ->
                 wifi(10, 60, 60, 5, 5, 10)
             isBackground && batteryBand == PowerManager.BatteryBand.LOW ->

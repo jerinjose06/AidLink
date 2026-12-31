@@ -128,6 +128,7 @@ class BluetoothConnectionManager(
     init {
         connectionScope.launch {
             var previousMode: PowerManager.PowerMode? = null
+            var previousSchedule: PowerManager.BleSchedule? = null
             powerManager.profile.collect { profile ->
                 val modeChanged = previousMode != null && previousMode != profile.mode
                 previousMode = profile.mode
@@ -136,7 +137,10 @@ class BluetoothConnectionManager(
                 if (modeChanged && isGattServerEnabled()) {
                     serverManager.restartAdvertising()
                 }
-                clientManager.applyPowerProfile(profile)
+                if (previousSchedule != profile.ble) {
+                    previousSchedule = profile.ble
+                    clientManager.applyPowerProfile(profile)
+                }
             }
         }
         // Observe debug settings to enforce role state while active

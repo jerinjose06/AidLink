@@ -322,6 +322,7 @@ class AidLinkMeshBridge(
         val items = inventoryRepository.observeAllItems().first()
         var seeded = 0
         for (item in items) {
+            if (!item.campId.equals(transport.localCampId, ignoreCase = true)) continue
             if (now - item.lastUpdated > InventoryRepository.DEFAULT_TOMBSTONE_RETENTION_MS) continue
             val wireItemId = itemIdToWireU16(item.itemId)
             val (mt, payload) = if (item.status == ItemStatus.RETRACTED || item.status == ItemStatus.FULFILLED) {

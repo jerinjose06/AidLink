@@ -139,7 +139,10 @@ class PacketProcessor(
         // Handle public packet types (no address check needed)
         when (messageType) {
             MessageType.ANNOUNCE -> validPacket = handleAnnounce(routed)
-            MessageType.MESSAGE -> handleMessage(routed)
+            MessageType.MESSAGE -> {
+                val admitted = delegate?.handlePublicChat(routed)
+                if (admitted == null) handleMessage(routed) else validPacket = admitted
+            }
             MessageType.FILE_TRANSFER -> handleMessage(routed) // treat same routing path; parsing happens in handler
             MessageType.VOICE_FRAME -> validPacket = delegate?.handleVoiceFrame(routed) ?: false
             MessageType.LEAVE -> handleLeave(routed)
@@ -294,6 +297,7 @@ interface PacketProcessorDelegate {
     fun handleNoiseHandshake(routed: RoutedPacket): Boolean
     fun handleNoiseEncrypted(routed: RoutedPacket): Boolean
     suspend fun handleAnnounce(routed: RoutedPacket): Boolean
+    suspend fun handlePublicChat(routed: RoutedPacket): Boolean? = null
     suspend fun handleMessage(routed: RoutedPacket)
     fun handleVoiceFrame(routed: RoutedPacket): Boolean = false
     fun handleAidLinkPacket(routed: RoutedPacket): Boolean = false

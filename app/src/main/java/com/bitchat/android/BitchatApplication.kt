@@ -14,7 +14,14 @@ class BitchatApplication : Application() {
         super.onCreate()
 
         // Start the single process-wide power policy before transport components are constructed.
-        com.bitchat.android.mesh.PowerManager.getInstance(this).start()
+        com.bitchat.android.mesh.PowerManager.getInstance(this).apply {
+            setBatterySaverEnabled(
+                com.bitchat.android.aidlink.data.preferences.AidLinkPreferences
+                    .getInstance(this@BitchatApplication)
+                    .isBatterySaverEnabled()
+            )
+            start()
+        }
 
         if (com.bitchat.android.util.AppConstants.ENABLE_NOSTR) {
             // Initialize Tor first so any early network goes over Tor

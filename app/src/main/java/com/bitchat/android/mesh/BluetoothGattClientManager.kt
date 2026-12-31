@@ -56,7 +56,8 @@ class BluetoothGattClientManager(
         android.bluetooth.le.ScanSettings.SCAN_MODE_BALANCED -> "BALANCED"
         else -> "LOW_POWER"
     }
-    private val bleScanner: BluetoothLeScanner? = bluetoothAdapter?.bluetoothLeScanner
+    private val bleScanner: BluetoothLeScanner?
+        get() = try { bluetoothAdapter?.bluetoothLeScanner } catch (_: SecurityException) { null }
 
     private fun isBleTransportEnabled(): Boolean {
         return try {
@@ -163,7 +164,8 @@ class BluetoothGattClientManager(
         }
 
         isActive = false
-        
+        stopScanning()
+
         connectionScope.launch {
             // Disconnect all client connections decisively
             try {
@@ -172,8 +174,7 @@ class BluetoothGattClientManager(
                     try { dc.gatt?.disconnect() } catch (_: Exception) { }
                 }
             } catch (_: Exception) { }
-            
-            stopScanning()
+
             Log.i(TAG, "GATT client manager stopped")
         }
     }
@@ -198,7 +199,8 @@ class BluetoothGattClientManager(
     private fun startScanning() {
         // Respect debug setting
         val enabled = isClientRoleEnabled()
-        if (!permissionManager.hasBluetoothPermissions() || bleScanner == null || !isActive || !enabled) return
+        val scanner = bleScanner ?: return
+        if (!permissionManager.hasBluetoothPermissions() || !isActive || !enabled || !scanningDesired) return
         
         // Rate limit scan starts to prevent "scanning too frequently" errors
         val currentTime = System.currentTimeMillis()
@@ -214,7 +216,7 @@ class BluetoothGattClientManager(
             // Schedule delayed scan start
             connectionScope.launch {
                 delay(remainingWait)
-                if (isActive && !isCurrentlyScanning && isClientRoleEnabled()) {
+                if (isActive && scanningDesired && !isCurrentlyScanning && isClientRoleEnabled()) {
                     startScanning()
                 }
             }
@@ -289,7 +291,7 @@ class BluetoothGattClientManager(
             lastScanStartTime = currentTime
             isCurrentlyScanning = true
             
-            bleScanner.startScan(scanFilters, powerManager.getScanSettings(), scanCallback)
+            scanner.startScan(scanFilters, powerManager.getScanSettings(), scanCallback)
             com.bitchat.android.aidlink.debug.BatteryDiagnosticsTracker.setScanState(true, modeLabel)
             Log.i(TAG, "BLE scan started (mode=$modeLabel)")
         } catch (e: Exception) {
@@ -304,13 +306,14 @@ class BluetoothGattClientManager(
      */
     @Suppress("DEPRECATION")
     private fun stopScanning(force: Boolean = false) {
-        if (!permissionManager.hasBluetoothPermissions() || bleScanner == null) return
-        
+        val scanner = bleScanner
         if (isCurrentlyScanning || force) {
             try {
-                scanCallback?.let {
-                    bleScanner.stopScan(it)
-                    Log.i(TAG, "BLE scan stopped")
+                if (scanner != null && permissionManager.hasBluetoothPermissions()) {
+                    scanCallback?.let {
+                        scanner.stopScan(it)
+                        Log.i(TAG, "BLE scan stopped")
+                    }
                 }
             } catch (e: Exception) {
                 Log.w(TAG, "Error stopping scan: ${e.message}")
